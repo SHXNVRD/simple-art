@@ -1,3 +1,111 @@
-﻿@inherits LayoutComponentBase
+﻿@using Client.Services
+@inherits LayoutComponentBase
+@inject ThemeService ThemeService
 
-@Body
+<MudThemeProvider IsDarkMode="@ThemeService.IsDarkMode"
+                  ObserveSystemDarkModeChange="false" />
+
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout Class="app-layout">
+    <MudAppBar Fixed="false"
+               Elevation="1"
+               Color="Color.Primary"
+               Class="app-header">
+        <MudStack Row="true" 
+                  AlignItems="AlignItems.Center" 
+                  Spacing="1">
+            <MudIconButton Icon="@Icons.Material.Filled.AutoAwesome"
+                           Size="Size.Large"
+                           Href="/"/>
+
+            <MudText Typo="Typo.h6" Class="app-name">
+                SimpleArt
+            </MudText>
+
+            <MudText Typo="Typo.caption" Class="app-version">
+                @AppVersion
+            </MudText>
+
+        </MudStack>
+
+        <MudSpacer/>
+
+        <MudButton
+            Href="/about"
+            Variant="Variant.Text"
+            Color="Color.Inherit"
+            StartIcon="@Icons.Material.Filled.Info"
+            Class="about-button">
+            О проекте
+        </MudButton>
+
+        <MudTooltip Text="GitHub repository">
+            <MudIconButton
+                Href="@RepositoryUrl"
+                Target="_blank"
+                Icon="@Icons.Custom.Brands.GitHub"
+                Color="Color.Inherit"
+                Size="Size.Medium"
+                AriaLabel="GitHub repository"/>
+        </MudTooltip>
+
+        <MudToggleIconButton Toggled="@ThemeService.IsDarkMode"
+                             Icon="@Icons.Material.Filled.DarkMode"
+                             Color="Color.Inherit"
+                             ToggledIcon="@Icons.Material.Filled.WbSunny"
+                             ToggledColor="Color.Inherit"
+                             Style="pointer-events: all;"/>
+
+    </MudAppBar>
+
+    <MudMainContent Class="app-main">
+
+        <main class="app-page-content">
+            @Body
+        </main>
+
+        <footer class="app-footer">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Developed by
+            </MudText>
+        </footer>
+
+    </MudMainContent>
+
+</MudLayout>
+
+@code {
+    private static string AppVersion
+    {
+        get
+        {
+            var version = typeof(MainLayout)
+                .Assembly
+                .GetName()
+                .Version;
+
+            return version is null
+                ? "v1.0.0"
+                : $"v{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+        }
+    }
+    
+    protected override void OnInitialized()
+    {
+        ThemeService.ThemeChanged += (_, _) => StateHasChanged();
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            ThemeService.Initialize();
+            StateHasChanged();
+        }
+        
+        return Task.CompletedTask;
+    }
+}
