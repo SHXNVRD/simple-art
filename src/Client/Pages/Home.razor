@@ -1,7 +1,99 @@
-﻿@page "/"
+@page "/"
+@using Client.Components
 
-<PageTitle>Home</PageTitle>
+<PageTitle>SimpleArt | Create your own generative art</PageTitle>
 
-<h1>Hello, world!</h1>
+<MudContainer MaxWidth="MaxWidth.False" 
+              Class="home-container">
 
-Welcome to your new app.
+    <MudText Typo="Typo.h4"
+             Class="mb-2"
+             Align="Align.Center">
+        <b>Коллекция генераторов изображений</b>
+    </MudText>
+    <MudText Typo="Typo.body2"
+             Class="mb-12"
+             Align="Align.Center">
+        Гибко настраиваемые алгоритмы, дающие интересные результаты
+    </MudText>
+
+    <div class="generator-flex">
+
+        <GeneratorCard
+            Title="Mandelbrot"
+            Description="Генерация фрактальных изображений на основе множества Мандельброта"
+            ImageUrl="images/generators-preview/mandelbrot.webp"
+            Href="/generators/mandelbrot" />
+
+        <GeneratorCard
+            Title="Lunar Crater"
+            Description="Создание изображений лунной поверхности с кратерами и направленным освещением."
+            ImageUrl="images/generators-preview/lunar.webp"
+            Href="/generators/lunar-crater" />
+
+        <GeneratorCard
+            Title="Glyph"
+            Description="Создание изображений из текстовых глифов с управляемой непрозрачностью и цветом."
+            ImageUrl="images/generators-preview/glyph.webp"
+            Href="/generators/glyph" />
+        
+        
+        
+
+
+        <GeneratorCard
+            Title="Lunar Crater"
+            Description="Создание изображений лунной поверхности с кратерами и направленным освещением."
+            ImageUrl="images/generators-preview/lunar.webp"
+            Href="/generators/lunar-crater" />
+
+        <GeneratorCard
+            Title="Glyph"
+            Description="Создание изображений из текстовых глифов с управляемой непрозрачностью и цветом."
+            ImageUrl="images/generators-preview/glyph.webp"
+            Href="/generators/glyph" />
+        
+        
+        
+        <GeneratorCard
+            Title="Mandelbrot"
+            Description="Генерация фрактальных изображений на основе множества Мандельброта"
+            ImageUrl="images/generators-preview/mandelbrot.webp"
+            Href="/generators/mandelbrot" />
+
+        <GeneratorCard
+            Title="Lunar Crater"
+            Description="Создание изображений лунной поверхности с кратерами и направленным освещением."
+            ImageUrl="images/generators-preview/lunar.webp"
+            Href="/generators/lunar-crater" />
+
+        <GeneratorCard
+            Title="Glyph"
+            Description="Создание изображений из текстовых глифов с управляемой непрозрачностью и цветом."
+            ImageUrl="images/generators-preview/glyph.webp"
+            Href="/generators/glyph" />
+        
+        
+        
+        
+        <GeneratorCard
+            Title="Mandelbrot"
+            Description="Генерация фрактальных изображений на основе множества Мандельброта"
+            ImageUrl="images/generators-preview/mandelbrot.webp"
+            Href="/generators/mandelbrot" />
+
+        <GeneratorCard
+            Title="Lunar Crater"
+            Description="Создание изображений лунной поверхности с кратерами и направленным освещением."
+            ImageUrl="images/generators-preview/lunar.webp"
+            Href="/generators/lunar-crater" />
+
+        <GeneratorCard
+            Title="Glyph"
+            Description="Создание изображений из текстовых глифов с управляемой непрозрачностью и цветом."
+            ImageUrl="images/generators-preview/glyph.webp"
+            Href="/generators/glyph" />
+
+    </div>
+
+</MudContainer>

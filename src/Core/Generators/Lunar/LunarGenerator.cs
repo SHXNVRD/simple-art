@@ -161,7 +161,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            var offset = MathF.Sqrt(crater.Radius);
+            var offset = crater.Radius / 10f;
 
             var lightX = crater.X - lightDirection.X * offset;
             var lightY = crater.Y - lightDirection.Y * offset;

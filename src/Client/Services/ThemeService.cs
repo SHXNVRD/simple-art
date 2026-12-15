@@ -2,27 +2,25 @@ using Microsoft.JSInterop;
 
 namespace Client.Services;
 
-public class ThemeService
+public class ThemeService : IThemeService
 {
     private const string DarkModeSettingKey = "IsDarkMode";
 
     private bool _isInitialized;
-    
-    private bool _isDarkMode;
 
     public bool IsDarkMode
     {
-        get => _isDarkMode;
+        get;
         set
         {
-            if (_isDarkMode == value)
+            if (field == value)
                 return;
 
-            _isDarkMode = value;
+            field = value;
             ThemeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
-    
+
     public event EventHandler? ThemeChanged;
 
     private readonly ILocalStorageService _localStorage;

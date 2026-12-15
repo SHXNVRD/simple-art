@@ -21,7 +21,7 @@ public class Program
         services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
         services.AddMudServices();
         services.AddLocalStorageServices();
-        services.AddScoped<ThemeService>();
+        services.AddScoped<IThemeService, ThemeService>();
         services.AddArtGenerators();
 
         await builder.Build().RunAsync();

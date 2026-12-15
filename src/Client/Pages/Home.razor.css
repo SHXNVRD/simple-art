@@ -1,0 +1,15 @@
+::deep .home-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+.generator-flex {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content:  center;
+    align-items: stretch;
+    align-content: space-around;
+    gap: 20px;
+    width: 100%;
+}

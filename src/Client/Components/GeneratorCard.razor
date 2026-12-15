@@ -1,0 +1,41 @@
+<a class="generator-card"
+   href="@Href"
+   aria-label="@($"{Title}. {Description}")">
+
+    <img class="generator-card__image"
+         src="@ImageUrl"
+         alt=""
+         loading="lazy"
+         draggable="false" />
+
+    <span class="generator-card__overlay"
+          aria-hidden="true">
+    </span>
+
+    <span class="generator-card__content">
+
+        <span class="generator-card__title">
+            @Title
+        </span>
+
+        <span class="generator-card__description">
+            @Description
+        </span>
+
+    </span>
+
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ImageUrl { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+}
