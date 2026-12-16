@@ -1,0 +1,24 @@
+.generator-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 24px;
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+}
+
+.generator-workspace__preview,
+.generator-workspace__settings {
+    min-width: 0;
+}
+
+@media (max-width: 1050px) {
+    .generator-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .generator-workspace__settings {
+        width: 100%;
+    }
+}

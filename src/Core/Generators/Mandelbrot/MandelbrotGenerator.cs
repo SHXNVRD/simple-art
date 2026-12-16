@@ -1,27 +1,48 @@
 using System.Runtime.InteropServices;
 using Core.Abstractions;
-using Core.Generators.Mandelbrot;
+using Core.Coloring;
+using Core.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 
-namespace Core.Generators.Fractals;
+namespace Core.Generators.Mandelbrot;
 
-public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
+public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>, IRandomizableGenerator<MandelbrotOptions>
 {
+    private const int MinWidth = 1;
+    private const int MaxWidth = 4096;
+
+    private const int MinHeight = 1;
+    private const int MaxHeight = 4096;
+
+    private const int MinIterations = 1;
+    private const int MaxIterations = 10_000;
+
+    private const double MinZoom = 0.01;
+    private const double MaxZoom = 1_000;
+
+    private const double MinCenter = double.MinValue;
+    private const double MaxCenter = double. MaxValue;
+
+    private const int MinColorCycles = 1;
+    private const int MaxColorCycles = 100;
+    
     private const double EscapeRadiusSquared = 4.0;
     
     public void Draw(SKCanvas canvas, MandelbrotOptions options, GenerationContext context)
     {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(context);
         Validate(options);
 
         var info = new SKImageInfo(options.Width, options.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
         using var bitmap = new SKBitmap(info);
-
+        
         var pixelsPointer = bitmap.GetPixels();
-
         if (pixelsPointer == IntPtr.Zero)
             throw new InvalidOperationException("Failed to allocate bitmap memory.");
 
-        var rowLength = options.Width * 4;
+        var rowLength = bitmap.RowBytes;
         var pixelScale = 3.0 / options.Zoom / options.Height;
         var halfWidth = options.Width / 2.0;
         var halfHeight = options.Height / 2.0;
@@ -45,13 +66,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
                         context.CancellationToken.ThrowIfCancellationRequested();
 
                     var cx = options.CenterX + (x + 0.5 - halfWidth) * pixelScale;
-
-                    CalculatePixel(
-                        rowBuffer,
-                        x,
-                        cx,
-                        cy,
-                        options);
+                    CalculatePixel(rowBuffer, x, cx, cy, options);
                 }
 
                 var rowPointer = IntPtr.Add(pixelsPointer, y * bitmap.RowBytes);
@@ -61,6 +76,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
             },
             _ => { });
 
+        context.CancellationToken.ThrowIfCancellationRequested();
         canvas.DrawBitmap(bitmap, new SKPoint(0, 0), new SKSamplingOptions());
     }
 
@@ -84,9 +100,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
 
             zx = newZx;
             zy = newZy;
-
             magnitudeSquared = zx * zx + zy * zy;
-
             iteration++;
         }
 
@@ -94,11 +108,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
         
         if (magnitudeSquared <= EscapeRadiusSquared)
         {
-            rowBuffer[offset] = 0;
-            rowBuffer[offset + 1] = 0;
-            rowBuffer[offset + 2] = 0;
-            rowBuffer[offset + 3] = 255;
-
+            WriteColor(rowBuffer, offset, SKColors.Black);
             return;
         }
 
@@ -108,49 +118,98 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
             iteration + 1.0
             - Math.Log(Math.Log(magnitude)) / Math.Log(2.0);
 
-        WriteColor(rowBuffer, offset, smoothIterations, options);
+        var color = GetColor(smoothIterations, options.MaxIterations, options.ColorCycles, options.Colors);
+        WriteColor(rowBuffer, offset, color);
+    }
+    
+    private static SKColor GetColor(
+        double smoothIterations, 
+        int maxIterations, 
+        int colorCycles,
+        IReadOnlyList<SKColor> palette)
+    {
+        var position = smoothIterations / maxIterations * colorCycles;
+        
+        return ColorPaletteSampler.Sample(palette, position, PaletteMapping.Repeat);
     }
 
     private static void WriteColor(
         byte[] pixels,
         int offset,
-        double smoothIterations,
-        MandelbrotOptions options)
+        SKColor color)
     {
-        var normalized = smoothIterations / options.MaxIterations;
-
-        var angle = normalized * options.ColorCycles * 2.0 * Math.PI;
-
-        var phase = 2.0 * Math.PI / 3.0;
-
-        var red = 127.5 + 127.5 * Math.Cos(angle);
-        var green = 127.5 + 127.5 * Math.Cos(angle - phase);
-        var blue = 127.5 + 127.5 * Math.Cos(angle + phase);
-
-        pixels[offset] = ToByte(red);
-        pixels[offset + 1] = ToByte(green);
-        pixels[offset + 2] = ToByte(blue);
+        pixels[offset] = color.Red;
+        pixels[offset + 1] = color.Green;
+        pixels[offset + 2] = color.Blue;
         pixels[offset + 3] = 255;
     }
-
-    private static byte ToByte(double value)
-        => (byte)Math.Clamp((int)Math.Round(value), 0, 255);
 
     private static void Validate(MandelbrotOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (options.Width <= 0 || options.Width > 4096)
-            throw new ArgumentOutOfRangeException(nameof(options), options.Width, "Width must be positive and less than 4096");
-        if (options.Height <= 0 || options.Height > 4096)
-            throw new ArgumentOutOfRangeException(nameof(options), options.Height, "Height must be positive and less than 4096");
-        if (options.MaxIterations <= 0 || options.MaxIterations > 100_000)
-            throw new ArgumentOutOfRangeException(nameof(options), options.MaxIterations, "Max iterations must be positive and less than 100_000");
-        if (options.CenterX > options.Width / 2 || options.CenterX < -(options.Width / 2))
-            throw new ArgumentOutOfRangeException(nameof(options), options.CenterX, "X-axis out of range");
-        if (options.CenterY > options.Height / 2 || options.CenterY < -(options.Height / 2))
-            throw new ArgumentOutOfRangeException(nameof(options), options.Height, "Y-axis out of range");
-        if (options.Zoom <= 0 || options.Zoom > 1000)
-            throw new ArgumentOutOfRangeException(nameof(options), options.Zoom, "Zoom must be positive and less than 1000");
+        if (options.Width < MinWidth || options.Width > MaxWidth)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.Width), options.Width,
+                $"Width must be between {MinWidth} and {MaxWidth}.");
+        }
+
+        if (options.Height < MinHeight || options.Height > MaxHeight)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.Height), options.Height,
+                $"Height must be between {MinHeight} and {MaxHeight}.");
+        }
+
+        if (options.MaxIterations < MinIterations || options.MaxIterations > MaxIterations)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.MaxIterations), options.MaxIterations,
+                $"Max iterations must be between {MinIterations} and {MaxIterations}.");
+        }
+
+        if (!double.IsFinite(options.Zoom) || options.Zoom < MinZoom || options.Zoom > MaxZoom)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.Zoom), options.Zoom,
+                $"Zoom must be between {MinZoom} and {MaxZoom}.");
+        }
+
+        if (!double.IsFinite(options.CenterX) || options.CenterX < MinCenter || options.CenterX > MaxCenter)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.CenterX), options.CenterX,
+                $"Center X must be between {MinCenter} and {MaxCenter}.");
+        }
+
+        if (!double.IsFinite(options.CenterY) || options.CenterY < MinCenter || options.CenterY > MaxCenter)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.CenterY), options.CenterY,
+                $"Center Y must be between {MinCenter} and {MaxCenter}.");
+        }
+
+        if (!double.IsFinite(options.ColorCycles) ||
+            options.ColorCycles < MinColorCycles ||
+            options.ColorCycles > MaxColorCycles)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.ColorCycles), options.ColorCycles,
+                $"Color cycles must be between {MinColorCycles} and {MaxColorCycles}.");
+        }
+        
+        if (options.Colors.Count == 0)
+            throw new ArgumentException($"{nameof(options.Colors)} must not be empty.", nameof(options.Colors));
+    }
+
+    public MandelbrotOptions RandomizeOptions(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+
+        return new MandelbrotOptions
+        {
+            Width = 512,
+            Height = 512,
+            MaxIterations = random.Next(MinIterations, MaxIterations + 1),
+            Zoom = random.NextDouble(MinZoom, MaxZoom),
+            CenterX = 0,
+            CenterY = 0,
+            ColorCycles = random.Next(MinColorCycles, MaxColorCycles),
+            Colors = ColorPalettesCatalog.GetRandomRequired(random)
+        };
     }
 }

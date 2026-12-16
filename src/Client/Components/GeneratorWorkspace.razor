@@ -1,0 +1,57 @@
+<div class="generator-workspace">
+
+    <section class="generator-preview">
+        @Preview
+    </section>
+
+    <aside class="generator-sidebar">
+
+        <div class="generator-actions">
+
+            <MudButton
+                StartIcon="@Icons.Material.Filled.Download"
+                Variant="Variant.Outlined"
+                Color="Color.Primary"
+                FullWidth="true"
+                Disabled="@(!HasImage)"
+                OnClick="OnSave">
+
+                Сохранить
+
+            </MudButton>
+
+            <MudButton
+                StartIcon="@Icons.Material.Filled.Shuffle"
+                Variant="Variant.Filled"
+                Color="Color.Primary"
+                FullWidth="true"
+                OnClick="OnRandomize">
+
+                Случайные настройки
+
+            </MudButton>
+
+        </div>
+
+        @Settings
+
+    </aside>
+
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment Preview { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment Settings { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnRandomize { get; set; }
+
+    [Parameter]
+    public bool HasImage { get; set; }
+}

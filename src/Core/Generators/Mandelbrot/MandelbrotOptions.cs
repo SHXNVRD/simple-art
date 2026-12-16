@@ -1,3 +1,6 @@
+using Core.Coloring;
+using SkiaSharp;
+
 namespace Core.Generators.Mandelbrot;
 
 public sealed record MandelbrotOptions
@@ -8,5 +11,6 @@ public sealed record MandelbrotOptions
     public double Zoom { get; init; } = 1.0;
     public double CenterX { get; init; } = 0.0;
     public double CenterY { get; init; } = 0.0;
-    public double ColorCycles { get; init; } = 8.0;
+    public int ColorCycles { get; init; } = 8;
+    public IReadOnlyList<SKColor> Colors { get; init; } = ColorPalettesCatalog.All["fire"];
 }

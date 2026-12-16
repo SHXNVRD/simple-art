@@ -1,6 +1,5 @@
 using Client.Services.Fonts;
 using Core.Abstractions;
-using Core.Generators.Fractals;
 using Core.Generators.Glyph;
 using Core.Generators.Lunar;
 using Core.Generators.Mandelbrot;
