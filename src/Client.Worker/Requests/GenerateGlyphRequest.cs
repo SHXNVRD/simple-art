@@ -10,7 +10,7 @@ public sealed record GenerateGlyphRequest(
     string FontName,
     IReadOnlyCollection<SKColor> Foregrounds,
     SKColor Background,
-    IReadOnlyList<char> Glyphs,
+    string Glyphs,
     int MaxVirtualGlyphsAbove,
     float ForegroundMinOpacity,
     int MinSectionLength,

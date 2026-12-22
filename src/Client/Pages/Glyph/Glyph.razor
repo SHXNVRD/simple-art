@@ -1,27 +1,26 @@
-@page "/generators/glyph"
+@page "/glyph"
 @using System.Globalization
 @using Client.Components
 @using Client.Helpers
-@using Client.Services.Fonts
+@using Client.Worker
+@using Client.Worker.Requests
 @using Core.Generators.Glyph
+@using Core.Fonts
 @using SkiaSharp
-@inherits GeneratorPageBase<GlyphOptions>
+@inherits GeneratorPageBase<GlyphSettings>
 
 <PageTitle>Glyph | SimpleArt</PageTitle>
 
-<GeneratorWorkspace Title="Glyph"
-                   Description="Сетка, заполненная глифами из предопределённых шрифтов"
-                   OnApply="ApplyAsync"
-                   OnRandomize="RandomizeAsync"
-                   OnSave="DownloadAsync"
-                   HasImage="@(Image is not null)"
-                   IsGenerating="@IsGenerating">
+<GeneratorWorkspace OnApply="ApplyAsync"
+                    OnRandomize="RandomizeAsync"
+                    OnSave="DownloadAsync"
+                    HasImage="@(Image is not null)"
+                    IsGenerating="@IsGenerating">
 
     <Preview>
         <GeneratorPreview Image="Image"
                           IsGenerating="IsGenerating"
-                          ErrorMessage="ErrorMessage"
-                          Title="Glyph" />
+                          ErrorMessage="ErrorMessage" />
     </Preview>
 
     <Settings>
@@ -36,8 +35,7 @@
                     <div class="settings-group__content">
                         <MudNumericField T="int"
                                          Label="Width"
-                                         Value="@Options.Width"
-                                         ValueChanged="@(value => SetOptions(options => options with { Width = value }))"
+                                         @bind-Value="Settings.Width"
                                          Min="@GlyphGenerator.MinWidth"
                                          Max="@GlyphGenerator.MaxWidth"
                                          Step="1"
@@ -48,8 +46,7 @@
 
                         <MudNumericField T="int"
                                          Label="Height"
-                                         Value="@Options.Height"
-                                         ValueChanged="@(value => SetOptions(options => options with { Height = value }))"
+                                         @bind-Value="Settings.Height"
                                          Min="@GlyphGenerator.MinHeight"
                                          Max="@GlyphGenerator.MaxHeight"
                                          Step="1"
@@ -65,8 +62,7 @@
                     <div class="settings-group__content">
                         <MudNumericField T="float"
                                          Label="FontSize"
-                                         Value="@Options.FontSize"
-                                         ValueChanged="@(value => SetOptions(options => options with { FontSize = value }))"
+                                         @bind-Value="Settings.FontSize"
                                          Min="@GlyphGenerator.MinFontSize"
                                          Max="@GlyphGenerator.MaxFontSize"
                                          Step="@(1f)"
@@ -77,26 +73,25 @@
                                          FullWidth="true" />
 
                         <MudSelect T="string"
-                                   Label="FontId"
-                                   Value="@Options.FontId"
-                                   ValueChanged="@(value => SetOptions(options => options with { FontId = value }))"
+                                   Label="FontName"
+                                   @bind-Value="Settings.FontName"
                                    Variant="Variant.Outlined"
                                    Margin="Margin.Dense"
                                    Dense="true"
                                    FullWidth="true">
-                            @foreach (var font in BuiltInFonts.All)
+                            @foreach (var font in EmbeddedFonts.FontsNames)
                             {
                                 <MudSelectItem T="string"
-                                               Value="@font.Id">
-                                    @font.Name
+                                               Value="@font">
+                                    @font
                                 </MudSelectItem>
                             }
                         </MudSelect>
 
                         <MudTextField T="string"
                                       Label="Glyphs"
-                                      Value="@(new string(Options.Glyphs))"
-                                      ValueChanged="@SetGlyphs"
+                                      @bind-Value="Settings.Glyphs"
+                                      MaxLength="GlyphGenerator.MaxGlyphsCount"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
                                       Immediate="true"
@@ -120,14 +115,14 @@
                                     <div class="color-list__item" @key="entry.Index">
                                         <input type="color"
                                                class="color-input"
-                                               value="@ColorHelpers.ToHex(entry.Color)"
+                                               value="@ColorHelper.ToHex(entry.Color)"
                                                @onchange="@(e => UpdateForeground(entry.Index, e.Value?.ToString()))" />
-                                        <span class="color-list__hex">@ColorHelpers.ToHex(entry.Color)</span>
+                                        <span class="color-list__hex">@ColorHelper.ToHex(entry.Color)</span>
                                         <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                        Size="Size.Small"
                                                        Color="Color.Default"
                                                        aria-label="Удалить цвет"
-                                                       Disabled="@(Options.Foregrounds.Length <= 1)"
+                                                       Disabled="@(Settings.Foregrounds.Count <= 1)"
                                                        OnClick="@(() => RemoveForeground(entry.Index))" />
                                     </div>
                                 }
@@ -150,10 +145,10 @@
                             <div class="color-setting__row">
                                 <input type="color"
                                        class="color-input"
-                                       value="@ColorHelpers.ToHex(Options.Background)"
+                                       value="@ColorHelper.ToHex(Settings.Background)"
                                        @onchange="@(e => UpdateBackground(e.Value?.ToString()))" />
                                 <span class="color-setting__hex">
-                                    @ColorHelpers.ToHex(Options.Background)
+                                    @ColorHelper.ToHex(Settings.Background)
                                 </span>
                             </div>
                         </div>
@@ -165,8 +160,7 @@
                     <div class="settings-group__content">
                         <MudSelect T="GlyphColorSelection"
                                    Label="GlyphColorSelection"
-                                   Value="@Options.GlyphColorSelection"
-                                   ValueChanged="@(value => SetOptions(options => options with { GlyphColorSelection = value }))"
+                                   @bind-Value="Settings.GlyphColorSelection"
                                    Variant="Variant.Outlined"
                                    Margin="Margin.Dense"
                                    Dense="true"
@@ -183,8 +177,7 @@
 
                         <MudNumericField T="float"
                                          Label="ForegroundMinOpacity"
-                                         Value="@Options.ForegroundMinOpacity"
-                                         ValueChanged="@(value => SetOptions(options => options with { ForegroundMinOpacity = value }))"
+                                         @bind-Value="Settings.ForegroundMinOpacity"
                                          Min="0f"
                                          Max="1f"
                                          Step="@(0.05f)"
@@ -196,8 +189,7 @@
 
                         <MudNumericField T="int"
                                          Label="MinSectionLength"
-                                         Value="@Options.MinSectionLength"
-                                         ValueChanged="@(value => SetOptions(options => options with { MinSectionLength = value }))"
+                                         @bind-Value="Settings.MinSectionLength"
                                          Min="@GlyphGenerator.MinSectionLengthValue"
                                          Max="@GlyphGenerator.MaxSectionLengthValue"
                                          Step="1"
@@ -208,8 +200,7 @@
 
                         <MudNumericField T="int"
                                          Label="MaxSectionLength"
-                                         Value="@Options.MaxSectionLength"
-                                         ValueChanged="@(value => SetOptions(options => options with { MaxSectionLength = value }))"
+                                         @bind-Value="Settings.MaxSectionLength"
                                          Min="@GlyphGenerator.MinSectionLengthValue"
                                          Max="@GlyphGenerator.MaxSectionLengthValue"
                                          Step="1"
@@ -220,8 +211,7 @@
 
                         <MudNumericField T="int"
                                          Label="MaxVirtualGlyphsAbove"
-                                         Value="@Options.MaxVirtualGlyphsAbove"
-                                         ValueChanged="@(value => SetOptions(options => options with { MaxVirtualGlyphsAbove = value }))"
+                                         @bind-Value="Settings.MaxVirtualGlyphsAbove"
                                          Min="@GlyphGenerator.MinVirtualGlyphsAbove"
                                          Max="@GlyphGenerator.MaxVirtualGlyphsAbove"
                                          Step="1"
@@ -237,10 +227,9 @@
                     <div class="settings-group__content">
                         <MudNumericField T="int"
                                          Label="Seed"
-                                         Value="@Options.Seed"
-                                         ValueChanged="@(value => SetOptions(options => options with { Seed = value }))"
+                                         @bind-Value="Settings.Seed"
                                          Min="@GlyphGenerator.MinSeed"
-                                         Max="@GlyphGenerator.MaxSeed"
+                                         Max="@int.MaxValue"
                                          Step="1"
                                          Culture="@CultureInfo.InvariantCulture"
                                          Variant="Variant.Outlined"
@@ -256,63 +245,57 @@
 </GeneratorWorkspace>
 
 @code {
-    protected override string GeneratorId => GlyphGenerator.GeneratorId;
+    protected override string GeneratorName => "glyph";
 
-    protected override GlyphOptions CreateDefaultOptions()
-        => new() { FontId = BuiltInFonts.DefaultId };
+    protected override GlyphSettings CreateDefaultSettings() => new();
 
-    protected override GlyphOptions RandomizeOptions()
-        => GlyphGenerator.RandomizeOptions(Random.Shared, BuiltInFonts.Ids);
+    protected override GlyphSettings RandomizeSettings()
+        => new(GlyphGenerator.RandomizeOptions(Random.Shared));
 
-    protected override string? GetRequiredFontId(GlyphOptions options)
-        => options.FontId;
+    protected override Task<ArtGenerationResult> GenerateAsync(GlyphSettings settings)
+        => GenerationService.GenerateGlyphAsync(new GenerateGlyphRequest(
+            settings.Width,
+            settings.Height,
+            settings.FontSize,
+            settings.FontName,
+            settings.Foregrounds,
+            settings.Background,
+            settings.Glyphs,
+            settings.MaxVirtualGlyphsAbove,
+            settings.ForegroundMinOpacity,
+            settings.MinSectionLength,
+            settings.MaxSectionLength,
+            settings.GlyphColorSelection,
+            settings.Seed));
 
     private IEnumerable<(int Index, SKColor Color)> GetForegrounds()
-        => Options.Foregrounds.Select((color, index) => (index, color));
-
-    private void SetGlyphs(string? value)
-    {
-        var glyphs = (value ?? string.Empty).ToCharArray();
-        SetOptions(options => options with { Glyphs = glyphs });
-    }
+        => Settings.Foregrounds.Select((color, index) => (index, color));
 
     private void UpdateForeground(int index, string? hex)
     {
-        if (index < 0 || index >= Options.Foregrounds.Length)
+        if (index < 0 || index >= Settings.Foregrounds.Count)
             return;
 
-        var color = ColorHelpers.ParseColor(hex, Options.Foregrounds[index]);
-        var colors = Options.Foregrounds.ToArray();
-        colors[index] = color;
-
-        SetOptions(options => options with { Foregrounds = colors });
+        Settings.Foregrounds[index] = ColorHelper.ParseColor(hex, Settings.Foregrounds[index]);
     }
 
     private void AddForeground()
-    {
-        var colors = Options.Foregrounds.Append(SKColors.White).ToArray();
-        SetOptions(options => options with { Foregrounds = colors });
-    }
+        => Settings.Foregrounds.Add(SKColors.White);
 
     private void RemoveForeground(int index)
     {
-        if (Options.Foregrounds.Length <= 1 ||
+        if (Settings.Foregrounds.Count <= 1 ||
             index < 0 ||
-            index >= Options.Foregrounds.Length)
+            index >= Settings.Foregrounds.Count)
         {
             return;
         }
 
-        var colors = Options.Foregrounds
-            .Where((_, colorIndex) => colorIndex != index)
-            .ToArray();
-
-        SetOptions(options => options with { Foregrounds = colors });
+        Settings.Foregrounds.RemoveAt(index);
     }
 
     private void UpdateBackground(string? hex)
     {
-        var color = ColorHelpers.ParseColor(hex, Options.Background);
-        SetOptions(options => options with { Background = color });
+        Settings.Background = ColorHelper.ParseColor(hex, Settings.Background);
     }
 }

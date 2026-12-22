@@ -14,7 +14,7 @@ public sealed record GlyphOptions
     public IReadOnlyCollection<SKColor> Foregrounds { get; init; } = [SKColors.White];
     public SKColor Background { get; init; } = SKColors.Black;
 
-    public IReadOnlyList<char> Glyphs { get; init; } = ['0', '1'];
+    public string Glyphs { get; init; } = "01";
     public int MaxVirtualGlyphsAbove { get; init; } = 8;
 
     public float ForegroundMinOpacity { get; init; } = 0.1f;

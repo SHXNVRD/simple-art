@@ -1,7 +1,7 @@
 @page "/"
 @using Client.Components
 
-<PageTitle>SimpleArt | Create your own generative art</PageTitle>
+<PageTitle>Home - SimpleArt</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.False" 
               Class="home-container">
@@ -13,7 +13,7 @@
     <MudText Typo="Typo.body2"
              Class="mb-12"
              Align="Align.Center">
-        Гибко настраиваемые алгоритмы, дающие интересные результаты
+        Создайте свой собственный generative-art, используя гибко настраиваемые алгоритмы
     </MudText>
 
     <div class="generator-flex">
@@ -21,18 +21,18 @@
             Title="Mandelbrot"
             Description="Фрактальные изображения на основе множества Мандельброта"
             ImageUrl="images/generators-preview/mandelbrot.webp"
-            Href="/generators/mandelbrot" />
+            Href="/mandelbrot" />
 
         <GeneratorCard
             Title="Lunar Crater"
             Description="Лунная поверхность с кратерами и направленным освещением"
             ImageUrl="images/generators-preview/lunar.webp"
-            Href="/generators/lunar-crater" />
+            Href="/lunar" />
 
         <GeneratorCard
             Title="Glyph"
             Description="Сетка, заполненная глифами из предопределённых шрифтов"
             ImageUrl="images/generators-preview/glyph.webp"
-            Href="/generators/glyph" />
+            Href="/glyph" />
     </div>
 </MudContainer>

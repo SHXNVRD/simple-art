@@ -5,16 +5,16 @@ using Microsoft.JSInterop;
 
 namespace Client.Components;
 
-public abstract class GeneratorPageBase<TOptions> : ComponentBase
-    where TOptions : notnull
+public abstract class GeneratorPageBase<TSettings> : ComponentBase
+    where TSettings : class
 {
     [Inject]
-    protected IArtGenerationService GenerationService { get; set; } = default!;
+    protected IArtGenerationService GenerationService { get; set; } = null!;
 
     [Inject]
-    protected IJSRuntime JS { get; set; } = default!;
+    protected IJSRuntime JS { get; set; } = null!;
 
-    protected TOptions Options { get; set; } = default!;
+    protected TSettings Settings { get; set; } = null!;
 
     protected GeneratedImage? Image { get; private set; }
 
@@ -22,22 +22,17 @@ public abstract class GeneratorPageBase<TOptions> : ComponentBase
 
     protected string? ErrorMessage { get; private set; }
 
-    protected abstract string GeneratorId { get; }
+    protected abstract string GeneratorName { get; }
 
-    protected abstract TOptions CreateDefaultOptions();
+    protected abstract TSettings CreateDefaultSettings();
 
-    protected abstract TOptions RandomizeOptions();
+    protected abstract TSettings RandomizeSettings();
 
-    protected virtual string? GetRequiredFontId(TOptions options) => null;
+    protected abstract Task<ArtGenerationResult> GenerateAsync(TSettings settings);
 
     protected override void OnInitialized()
     {
-        Options = CreateDefaultOptions();
-    }
-
-    protected void SetOptions(Func<TOptions, TOptions> update)
-    {
-        Options = update(Options);
+        Settings = CreateDefaultSettings();
     }
 
     protected async Task ApplyAsync()
@@ -50,13 +45,7 @@ public abstract class GeneratorPageBase<TOptions> : ComponentBase
 
         try
         {
-            var optionsSnapshot = Options;
-            var request = new ArtGenerationRequest(
-                GeneratorId,
-                ArtJson.Serialize(optionsSnapshot),
-                GetRequiredFontId(optionsSnapshot));
-
-            var result = await GenerationService.GenerateAsync(request);
+            var result = await GenerateAsync(Settings);
 
             Image = new GeneratedImage(
                 result.ImageBase64,
@@ -83,7 +72,7 @@ public abstract class GeneratorPageBase<TOptions> : ComponentBase
         if (IsGenerating)
             return;
 
-        Options = RandomizeOptions();
+        Settings = RandomizeSettings();
         await ApplyAsync();
     }
 
@@ -94,7 +83,7 @@ public abstract class GeneratorPageBase<TOptions> : ComponentBase
 
         try
         {
-            var fileName = $"{GeneratorId}-{Image.Width}x{Image.Height}.png";
+            var fileName = $"{GeneratorName}-{Image.Width}x{Image.Height}.png";
             await JS.InvokeVoidAsync("simpleArt.downloadBase64", fileName, Image.Base64, "image/png");
         }
         catch (Exception ex)

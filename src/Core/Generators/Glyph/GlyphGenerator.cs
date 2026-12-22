@@ -1,3 +1,4 @@
+using System.Text;
 using Core.Abstractions;
 using Core.Coloring;
 using Core.Extensions;
@@ -22,6 +23,8 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
 
     public const int MinSectionLengthValue = 1;
     public const int MaxSectionLengthValue = 1000;
+
+    public const int MaxGlyphsCount = 128;
 
     public const int MinSeed = 0;
 
@@ -50,7 +53,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
             Seed = random.Next()
         };
 
-        static char[] GetRandomGlyphs(Random random)
+        static string GetRandomGlyphs(Random random)
         {
             var iterations = random.Next(1, 16);
             var glyphs = new char[iterations];
@@ -66,7 +69,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
                 i++;
             }
 
-            return glyphs;
+            return glyphs.ToString()!;
         }
     }
 
@@ -264,8 +267,12 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         if (string.IsNullOrWhiteSpace(options.FontName))
             throw new ArgumentException("Font family is required.");
 
-        if (options.Glyphs is null || options.Glyphs.Count == 0)
-            throw new ArgumentException("At least one glyph is required.");
+        if (string.IsNullOrWhiteSpace(options.Glyphs))
+            throw new ArgumentException("At least one non-whitespace glyph is required.");
+        
+        if (options.Glyphs.Length > MaxGlyphsCount)
+            throw new ArgumentOutOfRangeException(nameof(options.Glyphs.Length), options.Glyphs.Length,
+                $"Count of glyphs must be between 1 and {MaxGlyphsCount}.");
 
         if (options.Foregrounds is null || options.Foregrounds.Count == 0)
             throw new ArgumentException("At least one foreground color is required.");
@@ -273,7 +280,8 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         if (options.ForegroundMinOpacity is < 0 or > 1 ||
             !float.IsFinite(options.ForegroundMinOpacity))
         {
-            throw new ArgumentOutOfRangeException(nameof(options.ForegroundMinOpacity));
+            throw new ArgumentOutOfRangeException(nameof(options.ForegroundMinOpacity), options.ForegroundMinOpacity,
+                $"Foreground opacity must be between 0 and 1");
         }
 
         if (options.MinSectionLength < MinSectionLengthValue ||

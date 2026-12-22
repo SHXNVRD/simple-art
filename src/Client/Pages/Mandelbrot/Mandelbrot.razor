@@ -1,26 +1,25 @@
-@page "/generators/mandelbrot"
+@page "/mandelbrot"
 @using System.Globalization
 @using Client.Components
 @using Client.Helpers
+@using Client.Worker
+@using Client.Worker.Requests
 @using Core.Coloring
 @using Core.Generators.Mandelbrot
-@inherits GeneratorPageBase<MandelbrotOptions>
+@inherits GeneratorPageBase<MandelbrotSettings>
 
 <PageTitle>Mandelbrot | SimpleArt</PageTitle>
 
-<GeneratorWorkspace Title="Mandelbrot"
-                   Description="Фрактальные изображения на основе множества Мандельброта"
-                   OnApply="ApplyAsync"
-                   OnRandomize="RandomizeAsync"
-                   OnSave="DownloadAsync"
-                   HasImage="@(Image is not null)"
-                   IsGenerating="@IsGenerating">
+<GeneratorWorkspace OnApply="ApplyAsync"
+                    OnRandomize="RandomizeAsync"
+                    OnSave="DownloadAsync"
+                    HasImage="@(Image is not null)"
+                    IsGenerating="@IsGenerating">
 
     <Preview>
         <GeneratorPreview Image="Image"
                           IsGenerating="IsGenerating"
-                          ErrorMessage="ErrorMessage"
-                          Title="Mandelbrot" />
+                          ErrorMessage="ErrorMessage" />
     </Preview>
 
     <Settings>
@@ -35,8 +34,7 @@
                     <div class="settings-group__content">
                         <MudNumericField T="int"
                                          Label="Width"
-                                         Value="@Options.Width"
-                                         ValueChanged="@(value => SetOptions(options => options with { Width = value }))"
+                                         @bind-Value="Settings.Width"
                                          Min="@MandelbrotGenerator.MinWidth"
                                          Max="@MandelbrotGenerator.MaxWidth"
                                          Step="1"
@@ -47,8 +45,7 @@
 
                         <MudNumericField T="int"
                                          Label="Height"
-                                         Value="@Options.Height"
-                                         ValueChanged="@(value => SetOptions(options => options with { Height = value }))"
+                                         @bind-Value="Settings.Height"
                                          Min="@MandelbrotGenerator.MinHeight"
                                          Max="@MandelbrotGenerator.MaxHeight"
                                          Step="1"
@@ -59,8 +56,7 @@
 
                         <MudNumericField T="double"
                                          Label="Zoom"
-                                         Value="@Options.Zoom"
-                                         ValueChanged="@(value => SetOptions(options => options with { Zoom = value }))"
+                                         @bind-Value="Settings.Zoom"
                                          Min="@MandelbrotGenerator.MinZoom"
                                          Max="@MandelbrotGenerator.MaxZoom"
                                          Step="0.01"
@@ -72,8 +68,7 @@
 
                         <MudNumericField T="double"
                                          Label="CenterX"
-                                         Value="@Options.CenterX"
-                                         ValueChanged="@(value => SetOptions(options => options with { CenterX = value }))"
+                                         @bind-Value="Settings.CenterX"
                                          Min="@MandelbrotGenerator.MinCenter"
                                          Max="@MandelbrotGenerator.MaxCenter"
                                          Step="0.001"
@@ -85,8 +80,7 @@
 
                         <MudNumericField T="double"
                                          Label="CenterY"
-                                         Value="@Options.CenterY"
-                                         ValueChanged="@(value => SetOptions(options => options with { CenterY = value }))"
+                                         @bind-Value="Settings.CenterY"
                                          Min="@MandelbrotGenerator.MinCenter"
                                          Max="@MandelbrotGenerator.MaxCenter"
                                          Step="0.001"
@@ -103,8 +97,7 @@
                     <div class="settings-group__content">
                         <MudNumericField T="int"
                                          Label="MaxIterations"
-                                         Value="@Options.MaxIterations"
-                                         ValueChanged="@(value => SetOptions(options => options with { MaxIterations = value }))"
+                                         @bind-Value="Settings.MaxIterations"
                                          Min="@MandelbrotGenerator.MinIterations"
                                          Max="@MandelbrotGenerator.MaxIterations"
                                          Step="1"
@@ -120,8 +113,7 @@
                     <div class="settings-group__content">
                         <MudNumericField T="int"
                                          Label="ColorCycles"
-                                         Value="@Options.ColorCycles"
-                                         ValueChanged="@(value => SetOptions(options => options with { ColorCycles = value }))"
+                                         @bind-Value="Settings.ColorCycles"
                                          Min="@MandelbrotGenerator.MinColorCycles"
                                          Max="@MandelbrotGenerator.MaxColorCycles"
                                          Step="1"
@@ -132,8 +124,8 @@
 
                         <MudSelect T="string"
                                    Label="ColorPalette"
-                                   Value="@Options.PaletteId"
-                                   ValueChanged="@(value => SetOptions(options => options with { PaletteId = value }))"
+                                   Value="@SelectedPaletteId"
+                                   ValueChanged="@SetPalette"
                                    Variant="Variant.Outlined"
                                    Margin="Margin.Dense"
                                    Dense="true"
@@ -141,17 +133,17 @@
                             @foreach (var palette in ColorPalettesCatalog.All)
                             {
                                 <MudSelectItem T="string"
-                                               Value="@palette.Id">
-                                    @palette.Id
+                                               Value="@palette.Key">
+                                    @palette.Key
                                 </MudSelectItem>
                             }
                         </MudSelect>
 
                         <div class="palette-preview">
-                            @foreach (var color in ColorPalettesCatalog.GetRequired(Options.PaletteId).Colors)
+                            @foreach (var color in Settings.Colors)
                             {
                                 <span class="palette-swatch"
-                                      style="@($"background-color: {ColorHelpers.ToHex(color)}")"></span>
+                                      style="@($"background-color: {ColorHelper.ToHex(color)}")"></span>
                             }
                         </div>
                     </div>
@@ -164,10 +156,43 @@
 </GeneratorWorkspace>
 
 @code {
-    protected override string GeneratorId => MandelbrotGenerator.GeneratorId;
+    protected override string GeneratorName => "mandelbrot";
 
-    protected override MandelbrotOptions CreateDefaultOptions() => new();
+    protected override MandelbrotSettings CreateDefaultSettings() => new();
 
-    protected override MandelbrotOptions RandomizeOptions()
-        => MandelbrotGenerator.RandomizeOptions(Random.Shared);
+    protected override MandelbrotSettings RandomizeSettings()
+        => new(MandelbrotGenerator.RandomizeOptions(Random.Shared));
+
+    protected override Task<ArtGenerationResult> GenerateAsync(MandelbrotSettings settings)
+        => GenerationService.GenerateMandelbrotAsync(new GenerateMandelbrotRequest(
+            settings.Width,
+            settings.Height,
+            settings.MaxIterations,
+            settings.Zoom,
+            settings.CenterX,
+            settings.CenterY,
+            settings.ColorCycles,
+            settings.Colors));
+
+    private string SelectedPaletteId
+    {
+        get
+        {
+            foreach (var palette in ColorPalettesCatalog.All)
+            {
+                if (palette.Value.SequenceEqual(Settings.Colors))
+                    return palette.Key;
+            }
+
+            return ColorPalettesCatalog.All.Keys.First();
+        }
+    }
+
+    private void SetPalette(string paletteId)
+    {
+        if (!ColorPalettesCatalog.All.TryGetValue(paletteId, out var colors))
+            return;
+
+        Settings.Colors = colors;
+    }
 }

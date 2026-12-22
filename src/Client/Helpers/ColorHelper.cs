@@ -2,7 +2,7 @@ using SkiaSharp;
 
 namespace Client.Helpers;
 
-public static class ColorHelpers
+public static class ColorHelper
 {
     public static string ToHex(SKColor color)
         => $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";

@@ -1,18 +1,6 @@
 <div class="generator-workspace">
 
     <section class="generator-workspace__preview">
-        <header class="generator-workspace__header">
-            <h1 class="generator-workspace__title">@Title</h1>
-            @if (!string.IsNullOrWhiteSpace(Description))
-            {
-                <MudText Typo="Typo.body2"
-                         Color="Color.Secondary"
-                         Class="generator-workspace__description">
-                    @Description
-                </MudText>
-            }
-        </header>
-
         @Preview
     </section>
 
@@ -65,16 +53,10 @@
 
 @code {
     [Parameter, EditorRequired]
-    public string Title { get; set; } = string.Empty;
-
-    [Parameter]
-    public string? Description { get; set; }
+    public RenderFragment Preview { get; set; }
 
     [Parameter, EditorRequired]
-    public RenderFragment Preview { get; set; } = default!;
-
-    [Parameter, EditorRequired]
-    public RenderFragment Settings { get; set; } = default!;
+    public RenderFragment Settings { get; set; }
 
     [Parameter]
     public EventCallback OnSave { get; set; }

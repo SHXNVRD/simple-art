@@ -14,41 +14,10 @@ namespace Client.Worker;
 [SupportedOSPlatform("browser")]
 public static partial class WorkerMethods
 {
-    private static readonly ISkiaTypefaceProvider skiaTypefaceProvider = new EmbeddedSkiaTypefaceProvider();
-
-    // [JSExport]
-    // public static void WarmUp()
-    // {
-    //     // Warm runtime/Skia paths with tiny renders so the first user action doesn't pay one-time costs.
-    //     Render(
-    //         new MandelbrotOptions { Width = 1, Height = 1, MaxIterations = 1 },
-    //         new MandelbrotGenerator(),
-    //         1,
-    //         1);
-    //
-    //     Render(
-    //         new LunarOptions { Width = 1, Height = 1, CratersCount = 0 },
-    //         new LunarGenerator(),
-    //         1,
-    //         1);
-    //
-    //     if (!string.IsNullOrWhiteSpace(glyphFontId) && !string.IsNullOrWhiteSpace(glyphFontBase64))
-    //     {
-    //         var typeface = GetOrLoadTypeface(glyphFontId, glyphFontBase64);
-    //         var options = new GlyphOptions
-    //         {
-    //             Width = 1,
-    //             Height = 1,
-    //             FontSize = 1f,
-    //             FontId = glyphFontId
-    //         };
-    //
-    //         Render(options, new GlyphGenerator(new SingleTypefaceProvider(glyphFontId, typeface)), 1, 1);
-    //     }
-    // }
+    private static readonly ISkiaTypefaceProvider SkiaTypefaceProvider = new EmbeddedSkiaTypefaceProvider();
     
     [JSExport]
-    public static string GenerateMandelbrot(string requestJson)
+    private static string GenerateMandelbrot(string requestJson)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
         
@@ -71,7 +40,7 @@ public static partial class WorkerMethods
     }
 
     [JSExport]
-    public static string GenerateLunar(string requestJson)
+    private static string GenerateLunar(string requestJson)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
         
@@ -109,11 +78,13 @@ public static partial class WorkerMethods
             ForegroundMinOpacity = request.ForegroundMinOpacity,
             Glyphs = request.Glyphs,
             GlyphColorSelection = request.GlyphColorSelection,
+            MinSectionLength = request.MinSectionLength,
             MaxSectionLength = request.MaxSectionLength,
-            MaxVirtualGlyphsAbove = request.MaxVirtualGlyphsAbove
+            MaxVirtualGlyphsAbove = request.MaxVirtualGlyphsAbove,
+            Seed = request.Seed
         };
 
-        var generator = new GlyphGenerator(skiaTypefaceProvider);
+        var generator = new GlyphGenerator(SkiaTypefaceProvider);
         var result = Render(options, generator, options.Width, options.Height);
 
         return ArtJson.Serialize(result);

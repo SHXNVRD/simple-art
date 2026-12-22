@@ -44,8 +44,8 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
             Width = 512,
             Height = 512,
             CratersCount = random.Next(MinCratersCount, 64),
-            CraterMinRadius = 64f,
-            CraterMaxRadius = 12f,
+            CraterMinRadius = 12f,
+            CraterMaxRadius = 64f,
             LightDegree = (float)random.NextDouble(MinLightDegree, MaxLightDegree),
             Seed = random.Next()
         };

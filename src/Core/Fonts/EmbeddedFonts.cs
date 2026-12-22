@@ -5,7 +5,7 @@ public static class EmbeddedFonts
     private static readonly Dictionary<string, string> All =
         new()
         {
-            ["Inter Regular"] = "Core.Assets.Fonts.inter-Regular.ttf",
+            ["Inter Regular"] = "Core.Assets.Fonts.Inter-Regular.ttf",
             ["JetBrains Mono Regular"] = "Core.Assets.Fonts.JetBrainsMono-Regular.ttf",
             ["JetBrains Mono Bold"] = "Core.Assets.Fonts.JetBrainsMono-Bold.ttf",
             ["Roboto Mono Regular"] = "Core.Assets.Fonts.RobotoMono-Regular.ttf",
