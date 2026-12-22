@@ -1,4 +1,3 @@
-using System.Numerics;
 using Core.Abstractions;
 using Core.Extensions;
 using SkiaSharp;

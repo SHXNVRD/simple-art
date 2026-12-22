@@ -16,6 +16,15 @@
       <EmbeddedResource Include="Assets\Fonts\JetBrainsMono-Bold.ttf" />
       <EmbeddedResource Include="Assets\Fonts\JetBrainsMono-Regular.ttf" />
       <EmbeddedResource Include="Assets\Fonts\RobotoMono-Regular.ttf" />
+      <EmbeddedResource Remove="obj\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Remove="obj\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Remove="obj\**" />
     </ItemGroup>
 
 </Project>

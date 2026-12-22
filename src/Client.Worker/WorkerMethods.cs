@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Client.Worker.Requests;
@@ -15,28 +16,40 @@ namespace Client.Worker;
 public static partial class WorkerMethods
 {
     private static readonly ISkiaTypefaceProvider SkiaTypefaceProvider = new EmbeddedSkiaTypefaceProvider();
-    
+
     [JSExport]
     private static string GenerateMandelbrot(string requestJson)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
+        var stopWatch = Stopwatch.StartNew();
         
-        var request = ArtJson.Deserialize<GenerateMandelbrotRequest>(requestJson);
-        var options = new MandelbrotOptions
+        try
         {
-            Width = request.Width,
-            Height = request.Height,
-            CenterX = request.CenterX,
-            CenterY = request.CenterY,
-            ColorCycles = request.ColorCycles,
-            Colors = request.Colors,
-            MaxIterations = request.MaxIterations,
-            Zoom = request.Zoom
-        };
-        
-        var result = Render(options, new MandelbrotGenerator(), options.Width, options.Height);
-        
-        return ArtJson.Serialize(result);
+            ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
+
+            var request = ArtJson.Deserialize<GenerateMandelbrotRequest>(requestJson);
+            var options = new MandelbrotOptions
+            {
+                Width = request.Width,
+                Height = request.Height,
+                CenterX = request.CenterX,
+                CenterY = request.CenterY,
+                ColorCycles = request.ColorCycles,
+                Colors = request.Colors,
+                MaxIterations = request.MaxIterations,
+                Zoom = request.Zoom
+            };
+
+            var result = Render(options, new MandelbrotGenerator(), options.Width, options.Height);
+
+            return ArtJson.Serialize(result);
+        }
+        finally
+        {
+            stopWatch.Stop();
+            Console.WriteLine(
+                $"WorkerMethods.GenerateMandelbrot: {stopWatch.ElapsedMilliseconds:F2} ms");
+
+        }
     }
 
     [JSExport]

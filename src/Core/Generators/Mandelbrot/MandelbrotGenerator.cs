@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Core.Abstractions;
 using Core.Coloring;
@@ -28,55 +29,70 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
 
     private const double EscapeRadiusSquared = 4.0;
 
+    private const double InverseLog2 = 1.4426950408889634;
+
     public void Draw(SKCanvas canvas, MandelbrotOptions options, GenerationContext context)
     {
+        var stopWatch = Stopwatch.StartNew();
+
+
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(context);
         Validate(options);
 
         var info = new SKImageInfo(options.Width, options.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
         using var bitmap = new SKBitmap(info);
-        
+
         var pixelsPointer = bitmap.GetPixels();
         if (pixelsPointer == IntPtr.Zero)
             throw new InvalidOperationException("Failed to allocate bitmap memory.");
 
         var rowLength = bitmap.RowBytes;
+        var rowBuffer = new byte[rowLength];
         var pixelScale = 3.0 / options.Zoom / options.Height;
         var halfWidth = options.Width / 2.0;
         var halfHeight = options.Height / 2.0;
-        var parallelOptions = new ParallelOptions
+        var rowsToCalculate = options.CenterY == 0
+            ? (options.Height + 1) / 2
+            : options.Height;
+
+        
+        for (int y = 0; y < rowsToCalculate; y++)
         {
-            CancellationToken = context.CancellationToken
-        };
-
-        Parallel.For(
-            0,
-            options.Height,
-            parallelOptions,
-            () => new byte[rowLength],
-            (y, _, rowBuffer) =>
+            var cy = options.CenterY + (halfHeight - y - 0.5) * pixelScale;
+        
+            for (var x = 0; x < options.Width; x++)
             {
-                var cy = options.CenterY + (halfHeight - y - 0.5) * pixelScale;
-
-                for (var x = 0; x < options.Width; x++)
+                if ((x & 512) == 0)
+                    context.CancellationToken.ThrowIfCancellationRequested();
+        
+                var cx = options.CenterX + (x + 0.5 - halfWidth) * pixelScale;
+                CalculatePixel(rowBuffer, x, cx, cy, options);
+            }
+        
+            var rowPointer = IntPtr.Add(pixelsPointer, y * bitmap.RowBytes);
+            Marshal.Copy(rowBuffer, 0, rowPointer, rowBuffer.Length);
+        
+            if (options.CenterY == 0)
+            {
+                var mirroredY = options.Height - 1 - y;
+        
+                if (mirroredY != y)
                 {
-                    if ((x & 127) == 0)
-                        context.CancellationToken.ThrowIfCancellationRequested();
-
-                    var cx = options.CenterX + (x + 0.5 - halfWidth) * pixelScale;
-                    CalculatePixel(rowBuffer, x, cx, cy, options);
+                    var mirroredPointer = IntPtr.Add(
+                        pixelsPointer,
+                        mirroredY * bitmap.RowBytes);
+        
+                    Marshal.Copy(rowBuffer, 0, mirroredPointer, rowLength);
                 }
-
-                var rowPointer = IntPtr.Add(pixelsPointer, y * bitmap.RowBytes);
-                Marshal.Copy(rowBuffer, 0, rowPointer, rowBuffer.Length);
-
-                return rowBuffer;
-            },
-            _ => { });
+            }
+        }
 
         context.CancellationToken.ThrowIfCancellationRequested();
         canvas.DrawBitmap(bitmap, new SKPoint(0, 0), new SKSamplingOptions());
+
+        stopWatch.Stop();
+        Console.WriteLine($"Mandelbrot.Draw: {stopWatch.ElapsedMilliseconds} ms");
     }
 
     private static void CalculatePixel(
@@ -86,22 +102,36 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
         double cy,
         MandelbrotOptions options)
     {
+        if (IsInMainCardioidOrPeriod2Bulb(cx, cy))
+        {
+            WriteColor(rowBuffer, x * 4, SKColors.Black);
+            return;
+        }
+
         var zx = 0.0;
         var zy = 0.0;
 
-        var magnitudeSquared = 0.0;
         var iteration = 0;
 
-        while (magnitudeSquared <= EscapeRadiusSquared && iteration < options.MaxIterations)
+        var zxSquared = 0.0;
+        var zySquared = 0.0;
+
+        while (zxSquared + zySquared <= EscapeRadiusSquared &&
+               iteration < options.MaxIterations)
         {
-            var newZx = zx * zx - zy * zy + cx;
+            var newZx = zxSquared - zySquared + cx;
             var newZy = 2.0 * zx * zy + cy;
 
             zx = newZx;
             zy = newZy;
-            magnitudeSquared = zx * zx + zy * zy;
+
+            zxSquared = zx * zx;
+            zySquared = zy * zy;
+
             iteration++;
         }
+
+        var magnitudeSquared = zxSquared + zySquared;
 
         var offset = x * 4;
         
@@ -111,16 +141,31 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
             return;
         }
 
-        var magnitude = Math.Sqrt(magnitudeSquared);
+        var logMagnitude = 0.5 * Math.Log(magnitudeSquared);
 
-        var smoothIterations = 
+        var smoothIterations =
             iteration + 1.0
-            - Math.Log(Math.Log(magnitude)) / Math.Log(2.0);
+            - Math.Log(logMagnitude) * InverseLog2;
 
         var color = GetColor(smoothIterations, options.MaxIterations, options.ColorCycles, options.Colors);
         WriteColor(rowBuffer, offset, color);
     }
-    
+
+    private static bool IsInMainCardioidOrPeriod2Bulb(double x, double y)
+    {
+        var xMinusQuarter = x - 0.25;
+        var ySquared = y * y;
+
+        var q = xMinusQuarter * xMinusQuarter + ySquared;
+
+        if (q * (q + xMinusQuarter) <= 0.25 * ySquared)
+            return true;
+
+        var xPlusOne = x + 1.0;
+
+        return xPlusOne * xPlusOne + ySquared <= 0.0625;
+    }
+
     private static SKColor GetColor(
         double smoothIterations, 
         int maxIterations, 

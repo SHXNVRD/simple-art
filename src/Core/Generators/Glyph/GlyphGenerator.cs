@@ -1,4 +1,3 @@
-using System.Text;
 using Core.Abstractions;
 using Core.Coloring;
 using Core.Extensions;

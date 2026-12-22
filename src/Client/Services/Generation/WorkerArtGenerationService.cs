@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Client.Worker;
 using Client.Worker.Requests;
 using Microsoft.JSInterop;
@@ -44,18 +45,28 @@ public sealed class WorkerArtGenerationService(IJSRuntime jsRuntime)
         GenerateMandelbrotRequest request,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        var stopWatch = Stopwatch.StartNew();
 
-        await InitializeAsync(cancellationToken);
-        var requestJson = ArtJson.Serialize(request);
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
 
-        var resultJson = await _worker!.InvokeAsync<string>(
-            GenerateMandelbrotMethod,
-            [requestJson],
-            WorkerTimeoutMs,
-            cancellationToken);
+            await InitializeAsync(cancellationToken);
+            var requestJson = ArtJson.Serialize(request);
 
-        return ArtJson.Deserialize<ArtGenerationResult>(resultJson);
+            var resultJson = await _worker!.InvokeAsync<string>(
+                GenerateMandelbrotMethod,
+                [requestJson],
+                WorkerTimeoutMs,
+                cancellationToken);
+
+            return ArtJson.Deserialize<ArtGenerationResult>(resultJson);
+        }
+        finally
+        {
+            stopWatch.Stop();
+            Console.WriteLine($"WorkerArtGenerationService.GenerateMandelbrotAsync: {stopWatch.ElapsedMilliseconds:F2} ms");
+        }
     }
 
     public async Task<ArtGenerationResult> GenerateLunarAsync(
