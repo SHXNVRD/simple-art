@@ -17,10 +17,10 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Core\Core.csproj" />
+      <ProjectReference Include="..\Client.Worker\Client.Worker.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="wwwroot\fonts\" />
       <Folder Include="wwwroot\images\" />
     </ItemGroup>
 

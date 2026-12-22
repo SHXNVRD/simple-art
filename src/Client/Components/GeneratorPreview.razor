@@ -1,0 +1,71 @@
+@using Client.Components
+
+<div class="generator-preview">
+    <div class="preview-stage">
+        @if (Image is not null)
+        {
+            <img class="preview-image"
+                 src="@Image.DataUrl"
+                 width="@Image.Width"
+                 height="@Image.Height"
+                 alt="@($"{Title} — сгенерированное изображение")" />
+        }
+        else if (!IsGenerating)
+        {
+            <div class="preview-placeholder">
+                <MudIcon Icon="@Icons.Material.Filled.Image"
+                         Size="Size.Large" />
+                <MudText Typo="Typo.body2"
+                         Align="Align.Center">
+                    Нажмите «Применить», чтобы сгенерировать изображение
+                </MudText>
+            </div>
+        }
+
+        @if (IsGenerating)
+        {
+            <div class="preview-loading"
+                 role="status"
+                 aria-live="polite">
+                <MudProgressCircular Indeterminate="true"
+                                     Size="Size.Medium" />
+                <MudText Typo="Typo.body2">
+                    Генерация...
+                </MudText>
+            </div>
+        }
+    </div>
+
+    @if (Image is not null)
+    {
+        <MudText Typo="Typo.caption"
+                 Color="Color.Secondary"
+                 Class="preview-meta">
+            @Image.Width × @Image.Height
+        </MudText>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <MudAlert Severity="Severity.Error"
+                  Variant="Variant.Outlined"
+                  Dense="true"
+                  Class="preview-error">
+            @ErrorMessage
+        </MudAlert>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public GeneratedImage? Image { get; set; }
+
+    [Parameter]
+    public bool IsGenerating { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+}

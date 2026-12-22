@@ -1,0 +1,203 @@
+@page "/generators/lunar-crater"
+@using System.Globalization
+@using Client.Components
+@using Core.Generators.Lunar
+@inherits GeneratorPageBase<LunarOptions>
+
+<PageTitle>Lunar Crater | SimpleArt</PageTitle>
+
+<GeneratorWorkspace Title="Lunar Crater"
+                   Description="Лунная поверхность с кратерами и направленным освещением"
+                   OnApply="ApplyAsync"
+                   OnRandomize="RandomizeAsync"
+                   OnSave="DownloadAsync"
+                   HasImage="@(Image is not null)"
+                   IsGenerating="@IsGenerating">
+
+    <Preview>
+        <GeneratorPreview Image="Image"
+                          IsGenerating="IsGenerating"
+                          ErrorMessage="ErrorMessage"
+                          Title="Lunar Crater" />
+    </Preview>
+
+    <Settings>
+        <div class="settings-panels">
+            <MudExpansionPanels MultiExpansion="true"
+                                Elevation="0"
+                                Outlined="true"
+                                Class="settings-groups">
+
+                <MudExpansionPanel Text="Size"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="Width"
+                                         Value="@Options.Width"
+                                         ValueChanged="@(value => SetOptions(options => options with { Width = value }))"
+                                         Min="@LunarGenerator.MinWidth"
+                                         Max="@LunarGenerator.MaxWidth"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="Height"
+                                         Value="@Options.Height"
+                                         ValueChanged="@(value => SetOptions(options => options with { Height = value }))"
+                                         Min="@LunarGenerator.MinHeight"
+                                         Max="@LunarGenerator.MaxHeight"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Craters"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="CratersCount"
+                                         Value="@Options.CratersCount"
+                                         ValueChanged="@(value => SetOptions(options => options with { CratersCount = value }))"
+                                         Min="@LunarGenerator.MinCratersCount"
+                                         Max="@LunarGenerator.MaxCratersCount"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="CraterMinRadius"
+                                         Value="@Options.CraterMinRadius"
+                                         ValueChanged="@(value => SetOptions(options => options with { CraterMinRadius = value }))"
+                                         Min="@LunarGenerator.MinCraterRadius"
+                                         Max="@LunarGenerator.MaxCraterRadius"
+                                         Step="@(0.5f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="CraterMaxRadius"
+                                         Value="@Options.CraterMaxRadius"
+                                         ValueChanged="@(value => SetOptions(options => options with { CraterMaxRadius = value }))"
+                                         Min="@LunarGenerator.MinCraterRadius"
+                                         Max="@LunarGenerator.MaxCraterRadius"
+                                         Step="@(0.5f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="BackgroundDarkCraterRadiusFactor"
+                                         Value="@Options.BackgroundDarkCraterRadiusFactor"
+                                         ValueChanged="@(value => SetOptions(options => options with { BackgroundDarkCraterRadiusFactor = value }))"
+                                         Min="@LunarGenerator.MinBackgroundRadiusFactor"
+                                         Max="@LunarGenerator.MaxBackgroundRadiusFactor"
+                                         Step="@(0.1f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="BackgroundLightCraterRadiusFactor"
+                                         Value="@Options.BackgroundLightCraterRadiusFactor"
+                                         ValueChanged="@(value => SetOptions(options => options with { BackgroundLightCraterRadiusFactor = value }))"
+                                         Min="@LunarGenerator.MinBackgroundRadiusFactor"
+                                         Max="@LunarGenerator.MaxBackgroundRadiusFactor"
+                                         Step="@(0.05f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Lighting"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="float"
+                                         Label="LightDegree"
+                                         Value="@Options.LightDegree"
+                                         ValueChanged="@(value => SetOptions(options => options with { LightDegree = value }))"
+                                         Min="@LunarGenerator.MinLightDegree"
+                                         Max="@LunarGenerator.MaxLightDegree"
+                                         Step="@(1f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="CraterShadowOpacity"
+                                         Value="@Options.CraterShadowOpacity"
+                                         ValueChanged="@(value => SetOptions(options => options with { CraterShadowOpacity = value }))"
+                                         Min="@LunarGenerator.MinOpacity"
+                                         Max="@LunarGenerator.MaxOpacity"
+                                         Step="@(0.05f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="float"
+                                         Label="CraterLightOpacity"
+                                         Value="@Options.CraterLightOpacity"
+                                         ValueChanged="@(value => SetOptions(options => options with { CraterLightOpacity = value }))"
+                                         Min="@LunarGenerator.MinOpacity"
+                                         Max="@LunarGenerator.MaxOpacity"
+                                         Step="@(0.05f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Generation"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="Seed"
+                                         Value="@Options.Seed"
+                                         ValueChanged="@(value => SetOptions(options => options with { Seed = value }))"
+                                         Min="@LunarGenerator.MinSeed"
+                                         Max="@LunarGenerator.MaxSeed"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+            </MudExpansionPanels>
+        </div>
+    </Settings>
+
+</GeneratorWorkspace>
+
+@code {
+    protected override string GeneratorId => LunarGenerator.GeneratorId;
+
+    protected override LunarOptions CreateDefaultOptions() => new();
+
+    protected override LunarOptions RandomizeOptions()
+        => LunarGenerator.RandomizeOptions(Random.Shared);
+}

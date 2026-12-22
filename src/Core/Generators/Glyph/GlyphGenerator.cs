@@ -1,4 +1,7 @@
 using Core.Abstractions;
+using Core.Coloring;
+using Core.Extensions;
+using Core.Fonts;
 using Core.Shared;
 using SkiaSharp;
 
@@ -6,6 +9,67 @@ namespace Core.Generators.Glyph;
 
 public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IArtGenerator<GlyphOptions>
 {
+    public const int MinWidth = 1;
+    public const int MaxWidth = 4096;
+    public const int MinHeight = 1;
+    public const int MaxHeight = 4096;
+
+    public const float MinFontSize = 1f;
+    public const float MaxFontSize = 512f;
+
+    public const int MinVirtualGlyphsAbove = 0;
+    public const int MaxVirtualGlyphsAbove = 100;
+
+    public const int MinSectionLengthValue = 1;
+    public const int MaxSectionLengthValue = 1000;
+
+    public const int MinSeed = 0;
+
+    private static readonly string Glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#@$%&*+=-/";
+
+    public static GlyphOptions RandomizeOptions(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+
+        return new GlyphOptions
+        {
+            Width = 1024,
+            Height = 1024,
+            FontSize = random.Next(14, 64),
+            FontName = EmbeddedFonts.FontsNames[random.Next(EmbeddedFonts.FontsNames.Length)],
+            Foregrounds = ColorPalettesCatalog.GetRandomRequired(random),
+            Background = SKColors.LightSlateGray,
+            Glyphs = GetRandomGlyphs(random),
+            MaxVirtualGlyphsAbove = random.Next(3, 8),
+            ForegroundMinOpacity = random.NextSingle(0.1f, 0.6f),
+            MinSectionLength = 7,
+            MaxSectionLength = 16,
+            GlyphColorSelection = random.Next(2) == 0
+                ? GlyphColorSelection.PerGlyph
+                : GlyphColorSelection.PerGlyphSection,
+            Seed = random.Next()
+        };
+
+        static char[] GetRandomGlyphs(Random random)
+        {
+            var iterations = random.Next(1, 16);
+            var glyphs = new char[iterations];
+
+            for (var i = 0; i < iterations;)
+            {
+                var glyph = Glyphs[random.Next(Glyphs.Length)];
+                if (glyphs.Contains(glyph))
+                    continue;
+
+                glyphs[i] = glyph;
+
+                i++;
+            }
+
+            return glyphs;
+        }
+    }
+
     public void Draw(SKCanvas canvas, GlyphOptions options, GenerationContext context)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -14,10 +78,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
 
         var random = new Random(options.Seed);
 
-        var typeface = typefaceProvider.GetTypeface(options.FontId);
-        if (typeface.IsEmpty)
-            throw new InvalidOperationException($"Font '{typeface.FamilyName}' is empty.");
-
+        var typeface = typefaceProvider.GetTypeface(options.FontName);
         using var font = new SKFont(typeface, options.FontSize);
 
         using var paint = new SKPaint();
@@ -28,7 +89,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         var metrics = font.Metrics;
 
         // Измеряем ширину каждого символа
-        // Это позволяет использовать и пропорциональные шрифты
+        // Это позволяет использовать не только моноширные шрифты
         var glyphAdvances = options.Glyphs.ToDictionary(
             symbol => symbol,
             symbol => font.MeasureText(symbol.ToString()));
@@ -55,8 +116,8 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
                 metrics,
                 glyphAdvances,
                 options,
-                options.Foregrounds,
-                options.Glyphs,
+                [..options.Foregrounds],
+                [..options.Glyphs],
                 random,
                 context,
                 column,
@@ -186,52 +247,64 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
     {
         ArgumentNullException.ThrowIfNull(options);
         
-        if (options.Width <= 0)
-            throw new ArgumentOutOfRangeException(nameof(options.Width));
+        if (options.Width < MinWidth || options.Width > MaxWidth)
+            throw new ArgumentOutOfRangeException(nameof(options.Width), options.Width,
+                $"Width must be between {MinWidth} and {MaxWidth}.");
 
-        if (options.Height <= 0)
-            throw new ArgumentOutOfRangeException(nameof(options.Height));
+        if (options.Height < MinHeight || options.Height > MaxHeight)
+            throw new ArgumentOutOfRangeException(nameof(options.Height), options.Height,
+                $"Height must be between {MinHeight} and {MaxHeight}.");
 
-        if (options.FontSize <= 0 || !float.IsFinite(options.FontSize))
+        if (options.FontSize < MinFontSize || options.FontSize > MaxFontSize || !float.IsFinite(options.FontSize))
         {
-            throw new ArgumentOutOfRangeException(nameof(options.FontSize));
+            throw new ArgumentOutOfRangeException(nameof(options.FontSize), options.FontSize,
+                $"Font size must be between {MinFontSize} and {MaxFontSize}.");
         }
 
-        if (string.IsNullOrWhiteSpace(options.FontId))
+        if (string.IsNullOrWhiteSpace(options.FontName))
             throw new ArgumentException("Font family is required.");
 
-        if (options.Glyphs is null || options.Glyphs.Length == 0)
+        if (options.Glyphs is null || options.Glyphs.Count == 0)
             throw new ArgumentException("At least one glyph is required.");
 
-        if (options.Foregrounds is null || options.Foregrounds.Length == 0)
+        if (options.Foregrounds is null || options.Foregrounds.Count == 0)
             throw new ArgumentException("At least one foreground color is required.");
 
         if (options.ForegroundMinOpacity is < 0 or > 1 ||
             !float.IsFinite(options.ForegroundMinOpacity))
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(options.ForegroundMinOpacity));
+            throw new ArgumentOutOfRangeException(nameof(options.ForegroundMinOpacity));
         }
 
-        if (options.MinSectionLength <= 0)
+        if (options.MinSectionLength < MinSectionLengthValue ||
+            options.MinSectionLength > MaxSectionLengthValue)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(options.MinSectionLength));
+                nameof(options.MinSectionLength), options.MinSectionLength,
+                $"Min section length must be between {MinSectionLengthValue} and {MaxSectionLengthValue}.");
         }
 
-        if (options.MaxSectionLength < options.MinSectionLength)
+        if (options.MaxSectionLength < options.MinSectionLength ||
+            options.MaxSectionLength > MaxSectionLengthValue)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(options.MaxSectionLength));
+                nameof(options.MaxSectionLength), options.MaxSectionLength,
+                $"Max section length must be between MinSectionLength and {MaxSectionLengthValue}.");
         }
 
-        if (options.Seed < 0)
-            throw new ArgumentOutOfRangeException(nameof(options.Seed));
+        if (options.MaxVirtualGlyphsAbove < MinVirtualGlyphsAbove ||
+            options.MaxVirtualGlyphsAbove > MaxVirtualGlyphsAbove)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options.MaxVirtualGlyphsAbove), options.MaxVirtualGlyphsAbove,
+                $"Max virtual glyphs above must be between {MinVirtualGlyphsAbove} and {MaxVirtualGlyphsAbove}.");
+        }
+
+        if (options.Seed < MinSeed)
+            throw new ArgumentOutOfRangeException(nameof(options.Seed), options.Seed,
+                "Seed must be non-negative.");
 
         if (!Enum.IsDefined(options.GlyphColorSelection))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(options.GlyphColorSelection));
-        }
+            throw new ArgumentOutOfRangeException(nameof(options.GlyphColorSelection));
     }
 }

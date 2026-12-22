@@ -4,5 +4,5 @@ namespace Core.Shared;
 
 public interface ISkiaTypefaceProvider
 {
-    SKTypeface GetTypeface(string fontId);
+    SKTypeface GetTypeface(string fontName);
 }

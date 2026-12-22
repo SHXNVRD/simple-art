@@ -1,0 +1,318 @@
+@page "/generators/glyph"
+@using System.Globalization
+@using Client.Components
+@using Client.Helpers
+@using Client.Services.Fonts
+@using Core.Generators.Glyph
+@using SkiaSharp
+@inherits GeneratorPageBase<GlyphOptions>
+
+<PageTitle>Glyph | SimpleArt</PageTitle>
+
+<GeneratorWorkspace Title="Glyph"
+                   Description="Сетка, заполненная глифами из предопределённых шрифтов"
+                   OnApply="ApplyAsync"
+                   OnRandomize="RandomizeAsync"
+                   OnSave="DownloadAsync"
+                   HasImage="@(Image is not null)"
+                   IsGenerating="@IsGenerating">
+
+    <Preview>
+        <GeneratorPreview Image="Image"
+                          IsGenerating="IsGenerating"
+                          ErrorMessage="ErrorMessage"
+                          Title="Glyph" />
+    </Preview>
+
+    <Settings>
+        <div class="settings-panels">
+            <MudExpansionPanels MultiExpansion="true"
+                                Elevation="0"
+                                Outlined="true"
+                                Class="settings-groups">
+
+                <MudExpansionPanel Text="Size"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="Width"
+                                         Value="@Options.Width"
+                                         ValueChanged="@(value => SetOptions(options => options with { Width = value }))"
+                                         Min="@GlyphGenerator.MinWidth"
+                                         Max="@GlyphGenerator.MaxWidth"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="Height"
+                                         Value="@Options.Height"
+                                         ValueChanged="@(value => SetOptions(options => options with { Height = value }))"
+                                         Min="@GlyphGenerator.MinHeight"
+                                         Max="@GlyphGenerator.MaxHeight"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Typography"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="float"
+                                         Label="FontSize"
+                                         Value="@Options.FontSize"
+                                         ValueChanged="@(value => SetOptions(options => options with { FontSize = value }))"
+                                         Min="@GlyphGenerator.MinFontSize"
+                                         Max="@GlyphGenerator.MaxFontSize"
+                                         Step="@(1f)"
+                                         Format="0.#"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudSelect T="string"
+                                   Label="FontId"
+                                   Value="@Options.FontId"
+                                   ValueChanged="@(value => SetOptions(options => options with { FontId = value }))"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   FullWidth="true">
+                            @foreach (var font in BuiltInFonts.All)
+                            {
+                                <MudSelectItem T="string"
+                                               Value="@font.Id">
+                                    @font.Name
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+
+                        <MudTextField T="string"
+                                      Label="Glyphs"
+                                      Value="@(new string(Options.Glyphs))"
+                                      ValueChanged="@SetGlyphs"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Immediate="true"
+                                      HelperText="Символы, из которых строится изображение"
+                                      FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Colors"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <div class="color-list-setting">
+                            <MudText Typo="Typo.caption"
+                                     Class="color-setting__label">
+                                Foregrounds
+                            </MudText>
+
+                            <div class="color-list">
+                                @foreach (var entry in GetForegrounds())
+                                {
+                                    <div class="color-list__item" @key="entry.Index">
+                                        <input type="color"
+                                               class="color-input"
+                                               value="@ColorHelpers.ToHex(entry.Color)"
+                                               @onchange="@(e => UpdateForeground(entry.Index, e.Value?.ToString()))" />
+                                        <span class="color-list__hex">@ColorHelpers.ToHex(entry.Color)</span>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Size="Size.Small"
+                                                       Color="Color.Default"
+                                                       aria-label="Удалить цвет"
+                                                       Disabled="@(Options.Foregrounds.Length <= 1)"
+                                                       OnClick="@(() => RemoveForeground(entry.Index))" />
+                                    </div>
+                                }
+                            </div>
+
+                            <MudButton StartIcon="@Icons.Material.Filled.Add"
+                                       Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       OnClick="AddForeground">
+                                Добавить цвет
+                            </MudButton>
+                        </div>
+
+                        <div class="color-setting">
+                            <MudText Typo="Typo.caption"
+                                     Class="color-setting__label">
+                                Background
+                            </MudText>
+                            <div class="color-setting__row">
+                                <input type="color"
+                                       class="color-input"
+                                       value="@ColorHelpers.ToHex(Options.Background)"
+                                       @onchange="@(e => UpdateBackground(e.Value?.ToString()))" />
+                                <span class="color-setting__hex">
+                                    @ColorHelpers.ToHex(Options.Background)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Layout"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudSelect T="GlyphColorSelection"
+                                   Label="GlyphColorSelection"
+                                   Value="@Options.GlyphColorSelection"
+                                   ValueChanged="@(value => SetOptions(options => options with { GlyphColorSelection = value }))"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   FullWidth="true">
+                            <MudSelectItem T="GlyphColorSelection"
+                                           Value="@GlyphColorSelection.PerGlyph">
+                                Per glyph
+                            </MudSelectItem>
+                            <MudSelectItem T="GlyphColorSelection"
+                                           Value="@GlyphColorSelection.PerGlyphSection">
+                                Per glyph section
+                            </MudSelectItem>
+                        </MudSelect>
+
+                        <MudNumericField T="float"
+                                         Label="ForegroundMinOpacity"
+                                         Value="@Options.ForegroundMinOpacity"
+                                         ValueChanged="@(value => SetOptions(options => options with { ForegroundMinOpacity = value }))"
+                                         Min="0f"
+                                         Max="1f"
+                                         Step="@(0.05f)"
+                                         Format="0.##"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="MinSectionLength"
+                                         Value="@Options.MinSectionLength"
+                                         ValueChanged="@(value => SetOptions(options => options with { MinSectionLength = value }))"
+                                         Min="@GlyphGenerator.MinSectionLengthValue"
+                                         Max="@GlyphGenerator.MaxSectionLengthValue"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="MaxSectionLength"
+                                         Value="@Options.MaxSectionLength"
+                                         ValueChanged="@(value => SetOptions(options => options with { MaxSectionLength = value }))"
+                                         Min="@GlyphGenerator.MinSectionLengthValue"
+                                         Max="@GlyphGenerator.MaxSectionLengthValue"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="MaxVirtualGlyphsAbove"
+                                         Value="@Options.MaxVirtualGlyphsAbove"
+                                         ValueChanged="@(value => SetOptions(options => options with { MaxVirtualGlyphsAbove = value }))"
+                                         Min="@GlyphGenerator.MinVirtualGlyphsAbove"
+                                         Max="@GlyphGenerator.MaxVirtualGlyphsAbove"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Generation"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="Seed"
+                                         Value="@Options.Seed"
+                                         ValueChanged="@(value => SetOptions(options => options with { Seed = value }))"
+                                         Min="@GlyphGenerator.MinSeed"
+                                         Max="@GlyphGenerator.MaxSeed"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+            </MudExpansionPanels>
+        </div>
+    </Settings>
+
+</GeneratorWorkspace>
+
+@code {
+    protected override string GeneratorId => GlyphGenerator.GeneratorId;
+
+    protected override GlyphOptions CreateDefaultOptions()
+        => new() { FontId = BuiltInFonts.DefaultId };
+
+    protected override GlyphOptions RandomizeOptions()
+        => GlyphGenerator.RandomizeOptions(Random.Shared, BuiltInFonts.Ids);
+
+    protected override string? GetRequiredFontId(GlyphOptions options)
+        => options.FontId;
+
+    private IEnumerable<(int Index, SKColor Color)> GetForegrounds()
+        => Options.Foregrounds.Select((color, index) => (index, color));
+
+    private void SetGlyphs(string? value)
+    {
+        var glyphs = (value ?? string.Empty).ToCharArray();
+        SetOptions(options => options with { Glyphs = glyphs });
+    }
+
+    private void UpdateForeground(int index, string? hex)
+    {
+        if (index < 0 || index >= Options.Foregrounds.Length)
+            return;
+
+        var color = ColorHelpers.ParseColor(hex, Options.Foregrounds[index]);
+        var colors = Options.Foregrounds.ToArray();
+        colors[index] = color;
+
+        SetOptions(options => options with { Foregrounds = colors });
+    }
+
+    private void AddForeground()
+    {
+        var colors = Options.Foregrounds.Append(SKColors.White).ToArray();
+        SetOptions(options => options with { Foregrounds = colors });
+    }
+
+    private void RemoveForeground(int index)
+    {
+        if (Options.Foregrounds.Length <= 1 ||
+            index < 0 ||
+            index >= Options.Foregrounds.Length)
+        {
+            return;
+        }
+
+        var colors = Options.Foregrounds
+            .Where((_, colorIndex) => colorIndex != index)
+            .ToArray();
+
+        SetOptions(options => options with { Foregrounds = colors });
+    }
+
+    private void UpdateBackground(string? hex)
+    {
+        var color = ColorHelpers.ParseColor(hex, Options.Background);
+        SetOptions(options => options with { Background = color });
+    }
+}

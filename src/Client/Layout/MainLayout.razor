@@ -1,7 +1,9 @@
 ﻿@using Client.Helpers
 @using Client.Services
+@using Client.Services.Generation
 @inherits LayoutComponentBase
 @inject IThemeService ThemeService
+@inject IArtGenerationService GenerationService
 
 <MudThemeProvider IsDarkMode="@ThemeService.IsDarkMode"
                   ObserveSystemDarkModeChange="false"/>
@@ -71,8 +73,21 @@
         {
             ThemeService.Initialize();
             StateHasChanged();
+            _ = PrepareWorkerAsync();
         }
 
         return Task.CompletedTask;
+    }
+
+    private async Task PrepareWorkerAsync()
+    {
+        try
+        {
+            await GenerationService.PrepareAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to prewarm art generation worker: {ex}");
+        }
     }
 }

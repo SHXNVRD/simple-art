@@ -1,45 +1,75 @@
 <div class="generator-workspace">
 
-    <section class="generator-preview">
+    <section class="generator-workspace__preview">
+        <header class="generator-workspace__header">
+            <h1 class="generator-workspace__title">@Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <MudText Typo="Typo.body2"
+                         Color="Color.Secondary"
+                         Class="generator-workspace__description">
+                    @Description
+                </MudText>
+            }
+        </header>
+
         @Preview
     </section>
 
-    <aside class="generator-sidebar">
+    <aside class="generator-workspace__settings">
 
         <div class="generator-actions">
 
-            <MudButton
-                StartIcon="@Icons.Material.Filled.Download"
-                Variant="Variant.Outlined"
-                Color="Color.Primary"
-                FullWidth="true"
-                Disabled="@(!HasImage)"
-                OnClick="OnSave">
+            <MudButton StartIcon="@Icons.Material.Filled.PlayArrow"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="@IsGenerating"
+                       OnClick="OnApply">
 
-                Сохранить
+                @(IsGenerating ? "Генерация..." : "Применить")
 
             </MudButton>
 
-            <MudButton
-                StartIcon="@Icons.Material.Filled.Shuffle"
-                Variant="Variant.Filled"
-                Color="Color.Primary"
-                FullWidth="true"
-                OnClick="OnRandomize">
+            <MudButton StartIcon="@Icons.Material.Filled.Shuffle"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="@IsGenerating"
+                       OnClick="OnRandomize">
 
                 Случайные настройки
 
             </MudButton>
 
+            <MudButton StartIcon="@Icons.Material.Filled.Download"
+                       Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       FullWidth="true"
+                       Disabled="@(!HasImage)"
+                       OnClick="OnSave">
+
+                Скачать
+
+            </MudButton>
+
         </div>
 
-        @Settings
+        <div class="generator-settings">
+            @Settings
+        </div>
 
     </aside>
 
 </div>
 
 @code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+
     [Parameter, EditorRequired]
     public RenderFragment Preview { get; set; } = default!;
 
@@ -53,5 +83,11 @@
     public EventCallback OnRandomize { get; set; }
 
     [Parameter]
+    public EventCallback OnApply { get; set; }
+
+    [Parameter]
     public bool HasImage { get; set; }
+
+    [Parameter]
+    public bool IsGenerating { get; set; }
 }

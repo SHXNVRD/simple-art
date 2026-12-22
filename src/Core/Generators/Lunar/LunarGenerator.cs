@@ -7,7 +7,49 @@ namespace Core.Generators.Lunar;
 
 public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 {
+    public const int MinWidth = 1;
+    public const int MaxWidth = 4096;
+    public const int MinHeight = 1;
+    public const int MaxHeight = 4096;
+
+    public const int MinCratersCount = 0;
+    public const int MaxCratersCount = 1000;
+
+    public const float MinCraterRadius = 0.1f;
+    public const float MaxCraterRadius = 2048f;
+
+    public const float MinLightDegree = 0f;
+    public const float MaxLightDegree = 360f;
+
+    public const float MinOpacity = 0f;
+    public const float MaxOpacity = 1f;
+
+    public const int MinSeed = 0;
+
     private const float CraterCavityRadiusFactor = 0.85f;
+    
+    private const float BackgroundDarkCraterRadiusFactor = 3f;
+    private const float BackgroundLightCraterRadiusFactor = 0.3f;
+    
+    private const float CraterShadowOpacity = 0.7f;
+    private const float CraterLightOpacity = 0.7f;
+
+
+    public static LunarOptions RandomizeOptions(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        
+        return new LunarOptions
+        {
+            Width = 512,
+            Height = 512,
+            CratersCount = random.Next(MinCratersCount, 64),
+            CraterMinRadius = 64f,
+            CraterMaxRadius = 12f,
+            LightDegree = (float)random.NextDouble(MinLightDegree, MaxLightDegree),
+            Seed = random.Next()
+        };
+    }
 
     private static readonly SKColor BackgroundColor = new(250, 230, 173);
     private static readonly SKColor BackgroundLightColor = new(255, 242, 215);
@@ -54,8 +96,8 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         using var darkPaint = CreateFillPaint(BackgroundDarkColor);
         using var lightPaint = CreateFillPaint(BackgroundLightColor);
 
-        var darkMaxRadius = options.CraterMaxRadius * options.BackgroundDarkCraterRadiusFactor;
-        var darkMinRadius = options.CraterMinRadius * options.BackgroundDarkCraterRadiusFactor;
+        var darkMaxRadius = options.CraterMaxRadius * BackgroundDarkCraterRadiusFactor;
+        var darkMinRadius = options.CraterMinRadius * BackgroundDarkCraterRadiusFactor;
 
         for (var i = 0; i < options.CratersCount; i++)
         {
@@ -73,8 +115,8 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
                 darkPaint);
         }
 
-        var lightMinRadius = options.CraterMinRadius * options.BackgroundLightCraterRadiusFactor;
-        var lightMaxRadius = options.CraterMaxRadius * options.BackgroundLightCraterRadiusFactor;
+        var lightMinRadius = options.CraterMinRadius * BackgroundLightCraterRadiusFactor;
+        var lightMaxRadius = options.CraterMaxRadius * BackgroundLightCraterRadiusFactor;
 
         for (var i = 0; i < options.CratersCount; i++)
         {
@@ -141,7 +183,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
             layerCanvas.DrawCircle(shadowX, shadowY, crater.Radius, paint);
         }
 
-        CompositeLayer(canvas, surface, SKBlendMode.Multiply, options.CraterShadowOpacity);
+        CompositeLayer(canvas, surface, SKBlendMode.Multiply, CraterShadowOpacity);
     }
 
     private static void DrawCratersLight(
@@ -169,7 +211,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
             layerCanvas.DrawCircle(lightX, lightY, crater.Radius, paint);
         }
 
-        CompositeLayer(canvas, surface, SKBlendMode.Screen, options.CraterLightOpacity);
+        CompositeLayer(canvas, surface, SKBlendMode.Screen, CraterLightOpacity);
     }
 
     private static void DrawCratersCavityAndRing(
@@ -251,17 +293,53 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
     private static void Validate(LunarOptions options)
     {
-        if (options.Width <= 0 || options.Width > 4096)
-            throw new ArgumentOutOfRangeException(nameof(options.Width));
-        if (options.Height <= 0 || options.Height > 4096)
-            throw new ArgumentOutOfRangeException(nameof(options.Height));
-        if (options.CratersCount < 0 || options.CratersCount > 1000)
-            throw new ArgumentOutOfRangeException(nameof(options.CratersCount));
-        if (!double.IsFinite(options.CraterMaxRadius) || options.CraterMaxRadius < options.CraterMinRadius)
-            throw new ArgumentOutOfRangeException(nameof(options.CraterMaxRadius));
-        if (options.CraterMinRadius <= 0 || options.CraterMinRadius > options.CraterMaxRadius)
-            throw new ArgumentOutOfRangeException(nameof(options.CraterMinRadius));
-        if (options.LightDegree < 0.0)
-            throw new ArgumentOutOfRangeException(nameof(options.LightDegree));
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (options.Width < MinWidth || options.Width > MaxWidth)
+            throw new ArgumentOutOfRangeException(nameof(options.Width), options.Width,
+                $"Width must be between {MinWidth} and {MaxWidth}.");
+        if (options.Height < MinHeight || options.Height > MaxHeight)
+            throw new ArgumentOutOfRangeException(nameof(options.Height), options.Height,
+                $"Height must be between {MinHeight} and {MaxHeight}.");
+        if (options.CratersCount < MinCratersCount || options.CratersCount > MaxCratersCount)
+            throw new ArgumentOutOfRangeException(nameof(options.CratersCount), options.CratersCount,
+                $"Craters count must be between {MinCratersCount} and {MaxCratersCount}.");
+        if (!float.IsFinite(options.CraterMinRadius) ||
+            options.CraterMinRadius < MinCraterRadius ||
+            options.CraterMinRadius > MaxCraterRadius)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.CraterMinRadius), options.CraterMinRadius,
+                $"Crater min radius must be between {MinCraterRadius} and {MaxCraterRadius}.");
+        }
+        if (!float.IsFinite(options.CraterMaxRadius) ||
+            options.CraterMaxRadius < options.CraterMinRadius ||
+            options.CraterMaxRadius > MaxCraterRadius)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.CraterMaxRadius), options.CraterMaxRadius,
+                $"Crater max radius must be between CraterMinRadius and {MaxCraterRadius}.");
+        }
+        if (!float.IsFinite(CraterShadowOpacity) ||
+            CraterShadowOpacity < MinOpacity ||
+            CraterShadowOpacity > MaxOpacity)
+        {
+            throw new ArgumentOutOfRangeException(nameof(CraterShadowOpacity), CraterShadowOpacity,
+                $"Crater shadow opacity must be between {MinOpacity} and {MaxOpacity}.");
+        }
+        if (!float.IsFinite(CraterLightOpacity) ||
+            CraterLightOpacity < MinOpacity ||
+            CraterLightOpacity > MaxOpacity)
+        {
+            throw new ArgumentOutOfRangeException(nameof(CraterLightOpacity), CraterLightOpacity,
+                $"Crater light opacity must be between {MinOpacity} and {MaxOpacity}.");
+        }
+        if (!float.IsFinite(options.LightDegree) ||
+            options.LightDegree < MinLightDegree ||
+            options.LightDegree > MaxLightDegree)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.LightDegree), options.LightDegree,
+                $"Light degree must be between {MinLightDegree} and {MaxLightDegree}.");
+        }
+        if (options.Seed < MinSeed)
+            throw new ArgumentOutOfRangeException(nameof(options.Seed), options.Seed, "Seed must be non-negative.");
     }
 }

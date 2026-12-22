@@ -1,0 +1,173 @@
+@page "/generators/mandelbrot"
+@using System.Globalization
+@using Client.Components
+@using Client.Helpers
+@using Core.Coloring
+@using Core.Generators.Mandelbrot
+@inherits GeneratorPageBase<MandelbrotOptions>
+
+<PageTitle>Mandelbrot | SimpleArt</PageTitle>
+
+<GeneratorWorkspace Title="Mandelbrot"
+                   Description="Фрактальные изображения на основе множества Мандельброта"
+                   OnApply="ApplyAsync"
+                   OnRandomize="RandomizeAsync"
+                   OnSave="DownloadAsync"
+                   HasImage="@(Image is not null)"
+                   IsGenerating="@IsGenerating">
+
+    <Preview>
+        <GeneratorPreview Image="Image"
+                          IsGenerating="IsGenerating"
+                          ErrorMessage="ErrorMessage"
+                          Title="Mandelbrot" />
+    </Preview>
+
+    <Settings>
+        <div class="settings-panels">
+            <MudExpansionPanels MultiExpansion="true"
+                                Elevation="0"
+                                Outlined="true"
+                                Class="settings-groups">
+
+                <MudExpansionPanel Text="Size"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="Width"
+                                         Value="@Options.Width"
+                                         ValueChanged="@(value => SetOptions(options => options with { Width = value }))"
+                                         Min="@MandelbrotGenerator.MinWidth"
+                                         Max="@MandelbrotGenerator.MaxWidth"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="int"
+                                         Label="Height"
+                                         Value="@Options.Height"
+                                         ValueChanged="@(value => SetOptions(options => options with { Height = value }))"
+                                         Min="@MandelbrotGenerator.MinHeight"
+                                         Max="@MandelbrotGenerator.MaxHeight"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="double"
+                                         Label="Zoom"
+                                         Value="@Options.Zoom"
+                                         ValueChanged="@(value => SetOptions(options => options with { Zoom = value }))"
+                                         Min="@MandelbrotGenerator.MinZoom"
+                                         Max="@MandelbrotGenerator.MaxZoom"
+                                         Step="0.01"
+                                         Format="0.###"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="double"
+                                         Label="CenterX"
+                                         Value="@Options.CenterX"
+                                         ValueChanged="@(value => SetOptions(options => options with { CenterX = value }))"
+                                         Min="@MandelbrotGenerator.MinCenter"
+                                         Max="@MandelbrotGenerator.MaxCenter"
+                                         Step="0.001"
+                                         Format="0.###"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudNumericField T="double"
+                                         Label="CenterY"
+                                         Value="@Options.CenterY"
+                                         ValueChanged="@(value => SetOptions(options => options with { CenterY = value }))"
+                                         Min="@MandelbrotGenerator.MinCenter"
+                                         Max="@MandelbrotGenerator.MaxCenter"
+                                         Step="0.001"
+                                         Format="0.###"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Detail"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="MaxIterations"
+                                         Value="@Options.MaxIterations"
+                                         ValueChanged="@(value => SetOptions(options => options with { MaxIterations = value }))"
+                                         Min="@MandelbrotGenerator.MinIterations"
+                                         Max="@MandelbrotGenerator.MaxIterations"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+                    </div>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Color"
+                                   Class="settings-group">
+                    <div class="settings-group__content">
+                        <MudNumericField T="int"
+                                         Label="ColorCycles"
+                                         Value="@Options.ColorCycles"
+                                         ValueChanged="@(value => SetOptions(options => options with { ColorCycles = value }))"
+                                         Min="@MandelbrotGenerator.MinColorCycles"
+                                         Max="@MandelbrotGenerator.MaxColorCycles"
+                                         Step="1"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         FullWidth="true" />
+
+                        <MudSelect T="string"
+                                   Label="ColorPalette"
+                                   Value="@Options.PaletteId"
+                                   ValueChanged="@(value => SetOptions(options => options with { PaletteId = value }))"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   FullWidth="true">
+                            @foreach (var palette in ColorPalettesCatalog.All)
+                            {
+                                <MudSelectItem T="string"
+                                               Value="@palette.Id">
+                                    @palette.Id
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+
+                        <div class="palette-preview">
+                            @foreach (var color in ColorPalettesCatalog.GetRequired(Options.PaletteId).Colors)
+                            {
+                                <span class="palette-swatch"
+                                      style="@($"background-color: {ColorHelpers.ToHex(color)}")"></span>
+                            }
+                        </div>
+                    </div>
+                </MudExpansionPanel>
+
+            </MudExpansionPanels>
+        </div>
+    </Settings>
+
+</GeneratorWorkspace>
+
+@code {
+    protected override string GeneratorId => MandelbrotGenerator.GeneratorId;
+
+    protected override MandelbrotOptions CreateDefaultOptions() => new();
+
+    protected override MandelbrotOptions RandomizeOptions()
+        => MandelbrotGenerator.RandomizeOptions(Random.Shared);
+}

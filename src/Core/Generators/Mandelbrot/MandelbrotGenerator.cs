@@ -2,33 +2,32 @@ using System.Runtime.InteropServices;
 using Core.Abstractions;
 using Core.Coloring;
 using Core.Extensions;
-using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 
 namespace Core.Generators.Mandelbrot;
 
-public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>, IRandomizableGenerator<MandelbrotOptions>
+public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
 {
-    private const int MinWidth = 1;
-    private const int MaxWidth = 4096;
+    public const int MinWidth = 1;
+    public const int MaxWidth = 4096;
 
-    private const int MinHeight = 1;
-    private const int MaxHeight = 4096;
+    public const int MinHeight = 1;
+    public const int MaxHeight = 4096;
 
-    private const int MinIterations = 1;
-    private const int MaxIterations = 10_000;
+    public const int MinIterations = 1;
+    public const int MaxIterations = 10_000;
 
-    private const double MinZoom = 0.01;
-    private const double MaxZoom = 1_000;
+    public const double MinZoom = 0.01;
+    public const double MaxZoom = 1_000;
 
-    private const double MinCenter = double.MinValue;
-    private const double MaxCenter = double. MaxValue;
+    public const double MinCenter = -1000.0;
+    public const double MaxCenter = 1000.0;
 
-    private const int MinColorCycles = 1;
-    private const int MaxColorCycles = 100;
-    
+    public const int MinColorCycles = 1;
+    public const int MaxColorCycles = 100;
+
     private const double EscapeRadiusSquared = 4.0;
-    
+
     public void Draw(SKCanvas canvas, MandelbrotOptions options, GenerationContext context)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -196,7 +195,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>, IRandomizab
             throw new ArgumentException($"{nameof(options.Colors)} must not be empty.", nameof(options.Colors));
     }
 
-    public MandelbrotOptions RandomizeOptions(Random random)
+    public static MandelbrotOptions RandomizeOptions(Random random)
     {
         ArgumentNullException.ThrowIfNull(random);
 

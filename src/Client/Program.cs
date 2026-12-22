@@ -1,7 +1,5 @@
 using Client.Extensions;
 using Client.Services;
-using Client.Services.Fonts;
-using Core.Shared;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;
