@@ -15,10 +15,12 @@
 <MudLayout Class="app-layout">
     <MudAppBar Class="app-header glass-panel"
                Elevation="0">
-        <MudIconButton Icon="@Icons.Material.Filled.AutoAwesome"
-                       Size="Size.Large"
-                       Href="/"/>
-        <MudPaper Class="px-2 py-1"
+        <a href="/"
+           Class="favicon-link">
+            <img src="favicon-32x32.png"
+                 alt=""/>
+        </a>
+        <MudPaper Class="px-2 py-1 ml-2"
                   Elevation="0">
             <MudText Typo="Typo.caption">
                 @AppInfo.Version

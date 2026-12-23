@@ -33,16 +33,7 @@
             </div>
         }
     </div>
-
-    @if (Image is not null)
-    {
-        <MudText Typo="Typo.caption"
-                 Color="Color.Secondary"
-                 Class="preview-meta">
-            @Image.Width × @Image.Height
-        </MudText>
-    }
-
+    
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <MudAlert Severity="Severity.Error"
