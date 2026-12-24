@@ -1,9 +1,18 @@
 using Microsoft.JSInterop;
+using MudBlazor;
 
 namespace Client.Services;
 
 public class ThemeService : IThemeService
 {
+    public MudTheme Default { get; } = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Surface = "#f5f5f5"
+        }
+    };
+    
     private const string DarkModeSettingKey = "IsDarkMode";
 
     private bool _isInitialized;

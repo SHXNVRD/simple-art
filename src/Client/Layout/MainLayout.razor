@@ -6,7 +6,8 @@
 @inject IArtGenerationService GenerationService
 
 <MudThemeProvider IsDarkMode="@ThemeService.IsDarkMode"
-                  ObserveSystemDarkModeChange="false"/>
+                  ObserveSystemDarkModeChange="false"
+                  Theme="@ThemeService.Default"/>
 
 <MudPopoverProvider/>
 <MudDialogProvider/>
@@ -20,7 +21,7 @@
             <img src="favicon-32x32.png"
                  alt=""/>
         </a>
-        <MudPaper Class="px-2 py-1 ml-2"
+        <MudPaper Class="px-2 py-1 ml-2 app-version"
                   Elevation="0">
             <MudText Typo="Typo.caption">
                 @AppInfo.Version
