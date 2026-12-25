@@ -8,14 +8,13 @@
 
         <div class="generator-actions">
 
-            <MudButton StartIcon="@Icons.Material.Filled.PlayArrow"
+            <MudButton StartIcon="@(IsGenerating ? Icons.Material.Filled.Stop : Icons.Material.Filled.PlayArrow)"
                        Variant="Variant.Filled"
-                       Color="Color.Primary"
+                       Color="@(IsGenerating ? Color.Error : Color.Primary)"
                        FullWidth="true"
-                       Disabled="@IsGenerating"
-                       OnClick="OnApply">
+                       OnClick="@(IsGenerating ? OnCancel : OnApply)">
 
-                @(IsGenerating ? "Генерация..." : "Применить")
+                @(IsGenerating ? "Отмена" : "Применить")
 
             </MudButton>
 
@@ -66,6 +65,9 @@
 
     [Parameter]
     public EventCallback OnApply { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
 
     [Parameter]
     public bool HasImage { get; set; }

@@ -5,9 +5,11 @@ using Microsoft.JSInterop;
 
 namespace Client.Components;
 
-public abstract class GeneratorPageBase<TSettings> : ComponentBase
+public abstract class GeneratorPageBase<TSettings> : ComponentBase, IDisposable
     where TSettings : class
 {
+    private CancellationTokenSource? _generationCancellation;
+
     [Inject]
     protected IArtGenerationService GenerationService { get; set; } = null!;
 
@@ -28,7 +30,7 @@ public abstract class GeneratorPageBase<TSettings> : ComponentBase
 
     protected abstract TSettings RandomizeSettings();
 
-    protected abstract Task<ArtGenerationResult> GenerateAsync(TSettings settings);
+    protected abstract Task<ArtGenerationResult> GenerateAsync(TSettings settings, CancellationToken cancellationToken);
 
     protected override void OnInitialized()
     {
@@ -43,9 +45,13 @@ public abstract class GeneratorPageBase<TSettings> : ComponentBase
         ErrorMessage = null;
         IsGenerating = true;
 
+        using var cancellation = new CancellationTokenSource();
+        _generationCancellation = cancellation;
+
         try
         {
-            var result = await GenerateAsync(Settings);
+            var result = await GenerateAsync(Settings, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
 
             Image = new GeneratedImage(
                 result.ImageBase64,
@@ -57,14 +63,28 @@ public abstract class GeneratorPageBase<TSettings> : ComponentBase
         {
             // Navigation or cancellation: keep the previous preview.
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!cancellation.IsCancellationRequested)
         {
             ErrorMessage = ex.Message;
         }
         finally
         {
+            if (ReferenceEquals(_generationCancellation, cancellation))
+                _generationCancellation = null;
+
             IsGenerating = false;
         }
+    }
+
+    protected Task CancelAsync()
+    {
+        _generationCancellation?.Cancel();
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _generationCancellation?.Cancel();
     }
 
     protected async Task RandomizeAsync()

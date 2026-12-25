@@ -15,13 +15,17 @@ namespace Client.Worker;
 [SupportedOSPlatform("browser")]
 public static partial class WorkerMethods
 {
+    public const string CancelledResult = "__simple_art_cancelled__";
+    public const string ErrorResultPrefix = "__simple_art_error__:";
+
     private static readonly ISkiaTypefaceProvider SkiaTypefaceProvider = new EmbeddedSkiaTypefaceProvider();
+    private static readonly Dictionary<int, CancellationTokenSource> CancellationSources = new();
 
     [JSExport]
-    private static string GenerateMandelbrot(string requestJson)
+    private static async Task<string> GenerateMandelbrot(string requestJson, int requestId)
     {
-        var stopWatch = Stopwatch.StartNew();
-        
+        using var cancellation = RegisterCancellation(requestId);
+
         try
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
@@ -39,75 +43,156 @@ public static partial class WorkerMethods
                 Zoom = request.Zoom
             };
 
-            var result = Render(options, new MandelbrotGenerator(), options.Width, options.Height);
+            var result = await RenderAsync(
+                options,
+                new MandelbrotGenerator(),
+                options.Width,
+                options.Height,
+                cancellation.Token);
 
             return ArtJson.Serialize(result);
         }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult;
+        }
+        catch (Exception ex)
+        {
+            return ErrorResultPrefix + ex.Message;
+        }
         finally
         {
-            stopWatch.Stop();
-            Console.WriteLine(
-                $"WorkerMethods.GenerateMandelbrot: {stopWatch.ElapsedMilliseconds:F2} ms");
-
+            UnregisterCancellation(requestId);
         }
     }
 
     [JSExport]
-    private static string GenerateLunar(string requestJson)
+    private static async Task<string> GenerateLunar(string requestJson, int requestId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
+        using var cancellation = RegisterCancellation(requestId);
         
-        var request = ArtJson.Deserialize<GenerateLunarRequest>(requestJson);
-        var options = new LunarOptions
+        try
         {
-            Width = request.Width,
-            Height = request.Height,
-            CraterMaxRadius = request.CraterMaxRadius,
-            CraterMinRadius = request.CraterMinRadius,
-            CratersCount = request.CratersCount,
-            LightDegree = request.LightDegree,
-            Seed = request.Seed
-        };
-        
-        var result = Render(options, new LunarGenerator(), options.Width, options.Height);
-        
-        return ArtJson.Serialize(result);
+            ArgumentException.ThrowIfNullOrWhiteSpace(requestJson);
+
+            var request = ArtJson.Deserialize<GenerateLunarRequest>(requestJson);
+            var options = new LunarOptions
+            {
+                Width = request.Width,
+                Height = request.Height,
+                CraterMaxRadius = request.CraterMaxRadius,
+                CraterMinRadius = request.CraterMinRadius,
+                CratersCount = request.CratersCount,
+                LightDegree = request.LightDegree,
+                Seed = request.Seed
+            };
+
+            var result = await RenderAsync(
+                options,
+                new LunarGenerator(),
+                options.Width,
+                options.Height,
+                cancellation.Token);
+
+            return ArtJson.Serialize(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult;
+        }
+        catch (Exception ex)
+        {
+            return ErrorResultPrefix + ex.Message;
+        }
+        finally
+        {
+            UnregisterCancellation(requestId);
+        }
     }
 
     [JSExport]
-    private static string GenerateGlyphArt(string requestJson)
+    private static async Task<string> GenerateGlyphArt(string requestJson, int requestId)
     {
-        ArgumentNullException.ThrowIfNull(requestJson);
+        using var cancellation = RegisterCancellation(requestId);
 
-        var request = ArtJson.Deserialize<GenerateGlyphRequest>(requestJson);
-        var options = new GlyphOptions
+        try
         {
-            Width = request.Width,
-            Height = request.Height,
-            Background = request.Background,
-            Foregrounds = request.Foregrounds,
-            FontName = request.FontName,
-            FontSize = request.FontSize,
-            ForegroundMinOpacity = request.ForegroundMinOpacity,
-            Glyphs = request.Glyphs,
-            GlyphColorSelection = request.GlyphColorSelection,
-            MinSectionLength = request.MinSectionLength,
-            MaxSectionLength = request.MaxSectionLength,
-            MaxVirtualGlyphsAbove = request.MaxVirtualGlyphsAbove,
-            Seed = request.Seed
-        };
+            ArgumentNullException.ThrowIfNull(requestJson);
 
-        var generator = new GlyphGenerator(SkiaTypefaceProvider);
-        var result = Render(options, generator, options.Width, options.Height);
+            var request = ArtJson.Deserialize<GenerateGlyphRequest>(requestJson);
+            var options = new GlyphOptions
+            {
+                Width = request.Width,
+                Height = request.Height,
+                Background = request.Background,
+                Foregrounds = request.Foregrounds,
+                FontName = request.FontName,
+                FontSize = request.FontSize,
+                ForegroundMinOpacity = request.ForegroundMinOpacity,
+                Glyphs = request.Glyphs,
+                GlyphColorSelection = request.GlyphColorSelection,
+                MinSectionLength = request.MinSectionLength,
+                MaxSectionLength = request.MaxSectionLength,
+                MaxVirtualGlyphsAbove = request.MaxVirtualGlyphsAbove,
+                Seed = request.Seed
+            };
 
-        return ArtJson.Serialize(result);
+            var generator = new GlyphGenerator(SkiaTypefaceProvider);
+            var result = await RenderAsync(
+                options,
+                generator,
+                options.Width,
+                options.Height,
+                cancellation.Token);
+
+            return ArtJson.Serialize(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult;
+        }
+        catch (Exception ex)
+        {
+            return ErrorResultPrefix + ex.Message;
+        }
+        finally
+        {
+            UnregisterCancellation(requestId);
+        }
     }
-    
-    private static ArtGenerationResult Render<TOptions>(
+
+    [JSExport]
+    private static void CancelGeneration(int requestId)
+    {
+        if (!CancellationSources.TryGetValue(requestId, out var cancellation))
+            return;
+
+        try
+        {
+            cancellation.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // request finished token already disposed
+        }
+    }
+
+    private static CancellationTokenSource RegisterCancellation(int requestId)
+    {
+        var cancellation = new CancellationTokenSource();
+        CancellationSources[requestId] = cancellation;
+        return cancellation;
+    }
+
+    private static void UnregisterCancellation(int requestId)
+        => CancellationSources.Remove(requestId);
+
+    private static async Task<ArtGenerationResult> RenderAsync<TOptions>(
         TOptions options,
         IArtGenerator<TOptions> generator,
         int width,
-        int height)
+        int height,
+        CancellationToken cancellationToken)
     {
         var imageInfo = new SKImageInfo(
             width,
@@ -118,7 +203,9 @@ public static partial class WorkerMethods
         using var surface = SKSurface.Create(imageInfo)
                             ?? throw new InvalidOperationException("Could not create Skia surface.");
 
-        generator.Draw(surface.Canvas, options, new GenerationContext(CancellationToken.None));
+        await generator.DrawAsync(surface.Canvas, options, new GenerationContext(cancellationToken));
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         using var image = surface.Snapshot();
         using var pngData = image.Encode(SKEncodedImageFormat.Png, 100)

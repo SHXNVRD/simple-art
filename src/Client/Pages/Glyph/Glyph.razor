@@ -12,6 +12,7 @@
 <PageTitle>Glyph | SimpleArt</PageTitle>
 
 <GeneratorWorkspace OnApply="ApplyAsync"
+                    OnCancel="CancelAsync"
                     OnRandomize="RandomizeAsync"
                     OnSave="DownloadAsync"
                     HasImage="@(Image is not null)"
@@ -20,7 +21,7 @@
     <Preview>
         <GeneratorPreview Image="Image"
                           IsGenerating="IsGenerating"
-                          ErrorMessage="ErrorMessage" />
+                          ErrorMessage="@ErrorMessage" />
     </Preview>
 
     <Settings>
@@ -252,7 +253,9 @@
     protected override GlyphSettings RandomizeSettings()
         => new(GlyphGenerator.RandomizeOptions(Random.Shared));
 
-    protected override Task<ArtGenerationResult> GenerateAsync(GlyphSettings settings)
+    protected override Task<ArtGenerationResult> GenerateAsync(
+        GlyphSettings settings,
+        CancellationToken cancellationToken)
         => GenerationService.GenerateGlyphAsync(new GenerateGlyphRequest(
             settings.Width,
             settings.Height,
@@ -266,7 +269,7 @@
             settings.MinSectionLength,
             settings.MaxSectionLength,
             settings.GlyphColorSelection,
-            settings.Seed));
+            settings.Seed), cancellationToken);
 
     private IEnumerable<(int Index, SKColor Color)> GetForegrounds()
         => Settings.Foregrounds.Select((color, index) => (index, color));

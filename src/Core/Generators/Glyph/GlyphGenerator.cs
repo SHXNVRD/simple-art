@@ -72,7 +72,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         }
     }
 
-    public void Draw(SKCanvas canvas, GlyphOptions options, GenerationContext context)
+    public async Task DrawAsync(SKCanvas canvas, GlyphOptions options, GenerationContext context)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(context);
@@ -109,9 +109,9 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
 
         for (var column = 0; column < columns; column++)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
-            GenerateColumn(
+            await GenerateColumnAsync(
                 canvas,
                 font,
                 paint,
@@ -129,7 +129,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         }
     }
 
-    private static void GenerateColumn(
+    private static async Task GenerateColumnAsync(
         SKCanvas canvas,
         SKFont font,
         SKPaint paint,
@@ -151,7 +151,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
         // создаём очередной подстолбец
         while (currentRow < totalRows)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             var remainingRows = totalRows - currentRow;
 
@@ -169,7 +169,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
             // Заполняем текущую секцию столбца
             for (var i = 0; i < sectionLength; i++)
             {
-                context.CancellationToken.ThrowIfCancellationRequested();
+                await context.CheckpointAsync();
 
                 var baseColor = options.GlyphColorSelection switch
                 {

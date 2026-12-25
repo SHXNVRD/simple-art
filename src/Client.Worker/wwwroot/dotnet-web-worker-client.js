@@ -1,7 +1,11 @@
 function withTimeout(promise, timeoutMs, timeoutMessage) {
-    const timeout = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs));
-    return Promise.race([promise, timeout]);
+    let timeoutId;
+
+    const timeout = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+    });
+
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
 }
 
 class DotnetWebWorkerClient {
@@ -48,20 +52,26 @@ class DotnetWebWorkerClient {
         return import.meta.resolve?.(dotnetJsUrl) ?? dotnetJsUrl;
     }
 
-    invoke(method, args, timeoutMs) {
+    invoke(method, args, timeoutMs, requestId) {
+        const id = requestId ?? ++this.#requestId;
+
         const invoke = new Promise((resolve, reject) => {
-            const id = ++this.#requestId;
             this.#pendingRequests[id] = { resolve, reject };
             this.#worker.postMessage({ method, args, requestId: id });
         });
 
         return withTimeout(invoke, timeoutMs, `Worker method '${method}' timed out`).catch(err => {
-            const id = this.#requestId;
             if (this.#pendingRequests[id]) {
                 delete this.#pendingRequests[id];
+                this.#worker?.postMessage({ type: 'cancel', requestId: id });
             }
+
             throw err;
         });
+    }
+
+    cancel(requestId) {
+        this.#worker?.postMessage({ type: 'cancel', requestId });
     }
 
     terminate() {

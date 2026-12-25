@@ -9,6 +9,7 @@
 <PageTitle>Lunar Crater | SimpleArt</PageTitle>
 
 <GeneratorWorkspace OnApply="ApplyAsync"
+                    OnCancel="CancelAsync"
                     OnRandomize="RandomizeAsync"
                     OnSave="DownloadAsync"
                     HasImage="@(Image is not null)"
@@ -141,7 +142,9 @@
     protected override LunarSettings RandomizeSettings()
         => new(LunarGenerator.RandomizeOptions(Random.Shared));
 
-    protected override Task<ArtGenerationResult> GenerateAsync(LunarSettings settings)
+    protected override Task<ArtGenerationResult> GenerateAsync(
+        LunarSettings settings,
+        CancellationToken cancellationToken)
         => GenerationService.GenerateLunarAsync(new GenerateLunarRequest(
             settings.Width,
             settings.Height,
@@ -149,5 +152,5 @@
             settings.CraterMinRadius,
             settings.CraterMaxRadius,
             settings.LightDegree,
-            settings.Seed));
+            settings.Seed), cancellationToken);
 }

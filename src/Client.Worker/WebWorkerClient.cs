@@ -7,6 +7,8 @@ public sealed class WebWorkerClient(IJSObjectReference worker) : IAsyncDisposabl
     private const int DefaultTimeoutMs = 60000;
     private static readonly string DefaultAssemblyName = typeof(WebWorkerClient).Assembly.GetName().Name!;
 
+    private long _nextRequestId;
+
     public static async Task<WebWorkerClient> CreateAsync(IJSRuntime jsRuntime, int timeoutMs = DefaultTimeoutMs,
         string? assemblyName = null, CancellationToken cancellationToken = default)
     {
@@ -34,9 +36,22 @@ public sealed class WebWorkerClient(IJSObjectReference worker) : IAsyncDisposabl
     public async Task<TResult> InvokeAsync<TResult>(string method, object[] args, int timeoutMs = DefaultTimeoutMs,
         CancellationToken cancellationToken = default)
     {
+        var requestId = ++_nextRequestId;
+
+        using var cancellationRegistration = cancellationToken.Register(
+            () => _ = CancelAsync(requestId));
+
         try
         {
-            return await worker.InvokeAsync<TResult>("invoke", cancellationToken, [method, args, timeoutMs]);
+            return await worker.InvokeAsync<TResult>(
+                "invoke",
+                cancellationToken,
+                [method, args, timeoutMs, requestId]);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            await CancelAsync(requestId);
+            throw new OperationCanceledException(cancellationToken);
         }
         catch (JSException ex)
         {
@@ -48,14 +63,47 @@ public sealed class WebWorkerClient(IJSObjectReference worker) : IAsyncDisposabl
     public async Task InvokeVoidAsync(string method, object[] args, int timeoutMs = DefaultTimeoutMs,
         CancellationToken cancellationToken = default)
     {
+        var requestId = ++_nextRequestId;
+
+        using var cancellationRegistration = cancellationToken.Register(
+            () => _ = CancelAsync(requestId));
+
         try
         {
-            await worker.InvokeVoidAsync("invoke", cancellationToken, [method, args, timeoutMs]);
+            await worker.InvokeVoidAsync(
+                "invoke",
+                cancellationToken,
+                [method, args, timeoutMs, requestId]);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            await CancelAsync(requestId);
+            throw new OperationCanceledException(cancellationToken);
         }
         catch (JSException ex)
         {
             throw new InvalidOperationException($"Unable to invoke the web worker JavaScript function: {ex.Message}",
                 ex);
+        }
+    }
+
+    private async Task CancelAsync(long requestId)
+    {
+        try
+        {
+            await worker.InvokeVoidAsync("cancel", requestId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // JS interop disconnected, worker is already gone
+        }
+        catch (ObjectDisposedException)
+        {
+            // worker client was already disposed
+        }
+        catch (JSException)
+        {
+            // best-effort cancellation
         }
     }
 

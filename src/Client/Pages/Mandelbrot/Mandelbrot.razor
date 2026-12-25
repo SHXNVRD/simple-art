@@ -11,6 +11,7 @@
 <PageTitle>Mandelbrot | SimpleArt</PageTitle>
 
 <GeneratorWorkspace OnApply="ApplyAsync"
+                    OnCancel="CancelAsync"
                     OnRandomize="RandomizeAsync"
                     OnSave="DownloadAsync"
                     HasImage="@(Image is not null)"
@@ -19,7 +20,7 @@
     <Preview>
         <GeneratorPreview Image="Image"
                           IsGenerating="IsGenerating"
-                          ErrorMessage="ErrorMessage" />
+                          ErrorMessage="@ErrorMessage" />
     </Preview>
 
     <Settings>
@@ -163,7 +164,9 @@
     protected override MandelbrotSettings RandomizeSettings()
         => new(MandelbrotGenerator.RandomizeOptions(Random.Shared));
 
-    protected override Task<ArtGenerationResult> GenerateAsync(MandelbrotSettings settings)
+    protected override Task<ArtGenerationResult> GenerateAsync(
+        MandelbrotSettings settings,
+        CancellationToken cancellationToken)
         => GenerationService.GenerateMandelbrotAsync(new GenerateMandelbrotRequest(
             settings.Width,
             settings.Height,
@@ -172,7 +175,7 @@
             settings.CenterX,
             settings.CenterY,
             settings.ColorCycles,
-            settings.Colors));
+            settings.Colors), cancellationToken);
 
     private string SelectedPaletteId
     {

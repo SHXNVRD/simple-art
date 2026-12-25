@@ -26,14 +26,11 @@ public sealed class WorkerArtGenerationService(IJSRuntime jsRuntime)
 
         try
         {
-            if (_worker is null)
-            {
-                _worker = await WebWorkerClient.CreateAsync(
-                    jsRuntime,
-                    WorkerTimeoutMs,
-                    WorkerAssemblyName,
-                    cancellationToken);
-            }
+            _worker ??= await WebWorkerClient.CreateAsync(
+                jsRuntime,
+                WorkerTimeoutMs,
+                WorkerAssemblyName,
+                cancellationToken);
         }
         finally
         {
@@ -45,62 +42,41 @@ public sealed class WorkerArtGenerationService(IJSRuntime jsRuntime)
         GenerateMandelbrotRequest request,
         CancellationToken cancellationToken = default)
     {
-        var stopWatch = Stopwatch.StartNew();
-
-        try
-        {
-            ArgumentNullException.ThrowIfNull(request);
-
-            await InitializeAsync(cancellationToken);
-            var requestJson = ArtJson.Serialize(request);
-
-            var resultJson = await _worker!.InvokeAsync<string>(
-                GenerateMandelbrotMethod,
-                [requestJson],
-                WorkerTimeoutMs,
-                cancellationToken);
-
-            return ArtJson.Deserialize<ArtGenerationResult>(resultJson);
-        }
-        finally
-        {
-            stopWatch.Stop();
-            Console.WriteLine($"WorkerArtGenerationService.GenerateMandelbrotAsync: {stopWatch.ElapsedMilliseconds:F2} ms");
-        }
+        ArgumentNullException.ThrowIfNull(request);
+        return await InvokeAsync(GenerateMandelbrotMethod, request, cancellationToken);
     }
 
-    public async Task<ArtGenerationResult> GenerateLunarAsync(
+    public Task<ArtGenerationResult> GenerateLunarAsync(
         GenerateLunarRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        await InitializeAsync(cancellationToken);
-        var requestJson = ArtJson.Serialize(request);
-
-        var resultJson = await _worker!.InvokeAsync<string>(
-            GenerateLunarMethod,
-            [requestJson],
-            WorkerTimeoutMs,
-            cancellationToken);
-
-        return ArtJson.Deserialize<ArtGenerationResult>(resultJson);
+        return InvokeAsync(GenerateLunarMethod, request, cancellationToken);
     }
 
-    public async Task<ArtGenerationResult> GenerateGlyphAsync(
+    public Task<ArtGenerationResult> GenerateGlyphAsync(
         GenerateGlyphRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return InvokeAsync(GenerateGlyphMethod, request, cancellationToken);
+    }
 
+    private async Task<ArtGenerationResult> InvokeAsync<TRequest>(
+        string method,
+        TRequest request,
+        CancellationToken cancellationToken)
+    {
         await InitializeAsync(cancellationToken);
-        var requestJson = ArtJson.Serialize(request);
 
+        var requestJson = ArtJson.Serialize(request);
         var resultJson = await _worker!.InvokeAsync<string>(
-            GenerateGlyphMethod,
+            method,
             [requestJson],
             WorkerTimeoutMs,
             cancellationToken);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         return ArtJson.Deserialize<ArtGenerationResult>(resultJson);
     }

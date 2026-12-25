@@ -57,7 +57,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
     private static readonly SKColor CraterShadowColor = new(238, 203, 144);
     private static readonly SKColor CraterLightColor = new(254, 251, 224);
 
-    public void Draw(SKCanvas canvas, LunarOptions options, GenerationContext context)
+    public async Task DrawAsync(SKCanvas canvas, LunarOptions options, GenerationContext context)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(context);
@@ -65,26 +65,26 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         
         var random = new Random(options.Seed);
 
-        DrawBackground(canvas, options, random, context);
+        await DrawBackgroundAsync(canvas, options, random, context);
 
         if (options.CratersCount == 0)
             return;
 
-        var craters = CreateCraters(options, random, context);
+        var craters = await CreateCratersAsync(options, random, context);
 
         var lightDirection = options.LightDegree.ToSkPoint();
 
         // Рисуем тени основных кратеров
-        DrawCratersShadow(canvas, options, craters, lightDirection, context);
+        await DrawCratersShadowAsync(canvas, options, craters, lightDirection, context);
 
         // Рисуем освещённые участки основных кратеров
-        DrawCratersLight(canvas, options, craters, lightDirection, context);
+        await DrawCratersLightAsync(canvas, options, craters, lightDirection, context);
 
         // Рисуем кольца и углубления кратеров
-        DrawCratersCavityAndRing(canvas, options, craters, context);
+        await DrawCratersCavityAndRingAsync(canvas, options, craters, context);
     }
 
-    private static void DrawBackground(
+    private static async Task DrawBackgroundAsync(
         SKCanvas canvas,
         LunarOptions options,
         Random random,
@@ -100,7 +100,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         for (var i = 0; i < options.CratersCount; i++)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             var x = random.Next(options.Width + 1);
             var y = random.Next(options.Height + 1);
@@ -119,7 +119,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         for (var i = 0; i < options.CratersCount; i++)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             var x = random.Next(options.Width + 1);
             var y = random.Next(options.Height + 1);
@@ -135,7 +135,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         }
     }
 
-    private static Crater[] CreateCraters(
+    private static async Task<Crater[]> CreateCratersAsync(
         LunarOptions options, 
         Random random, 
         GenerationContext context)
@@ -144,7 +144,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         for (var i = 0; i < craters.Length; i++)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             var x = random.NextSingle() * options.Width;
             var y = random.NextSingle() * options.Height;
@@ -157,7 +157,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         return craters;
     }
 
-    private static void DrawCratersShadow(
+    private static async Task DrawCratersShadowAsync(
         SKCanvas canvas,
         LunarOptions options,
         Crater[] craters,
@@ -172,7 +172,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         foreach (var crater in craters)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             //var offset = MathF.Sqrt(crater.Radius);
             
@@ -182,10 +182,11 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
             layerCanvas.DrawCircle(shadowX, shadowY, crater.Radius, paint);
         }
 
+        await context.CheckpointAsync();
         CompositeLayer(canvas, surface, SKBlendMode.Multiply, CraterShadowOpacity);
     }
 
-    private static void DrawCratersLight(
+    private static async Task DrawCratersLightAsync(
         SKCanvas canvas,
         LunarOptions options,
         Crater[] craters,
@@ -200,7 +201,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         foreach (var crater in craters)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             var offset = crater.Radius / 10f;
 
@@ -210,10 +211,11 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
             layerCanvas.DrawCircle(lightX, lightY, crater.Radius, paint);
         }
 
+        await context.CheckpointAsync();
         CompositeLayer(canvas, surface, SKBlendMode.Screen, CraterLightOpacity);
     }
 
-    private static void DrawCratersCavityAndRing(
+    private static async Task DrawCratersCavityAndRingAsync(
         SKCanvas canvas,
         LunarOptions options,
         Crater[] craters,
@@ -228,7 +230,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
 
         foreach (var crater in craters)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
+            await context.CheckpointAsync();
 
             // Внешнее кольцо кратера
             layerCanvas.DrawCircle(crater.X, crater.Y, crater.Radius, ringPaint);
@@ -242,6 +244,7 @@ public sealed class LunarGenerator : IArtGenerator<LunarOptions>
         }
 
         // Кратеры накладываются поверх теней и освещения
+        await context.CheckpointAsync();
         CompositeLayer(canvas, surface, SKBlendMode.SrcOver, 1f);
     }
 

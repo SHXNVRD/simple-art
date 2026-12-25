@@ -31,7 +31,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
 
     private const double InverseLog2 = 1.4426950408889634;
 
-    public void Draw(SKCanvas canvas, MandelbrotOptions options, GenerationContext context)
+    public async Task DrawAsync(SKCanvas canvas, MandelbrotOptions options, GenerationContext context)
     {
         var stopWatch = Stopwatch.StartNew();
 
@@ -63,8 +63,8 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
         
             for (var x = 0; x < options.Width; x++)
             {
-                if ((x & 512) == 0)
-                    context.CancellationToken.ThrowIfCancellationRequested();
+                if ((x & 511) == 0)
+                    await context.CheckpointAsync();
         
                 var cx = options.CenterX + (x + 0.5 - halfWidth) * pixelScale;
                 CalculatePixel(rowBuffer, x, cx, cy, options);
@@ -88,7 +88,7 @@ public class MandelbrotGenerator : IArtGenerator<MandelbrotOptions>
             }
         }
 
-        context.CancellationToken.ThrowIfCancellationRequested();
+        await context.CheckpointAsync();
         canvas.DrawBitmap(bitmap, new SKPoint(0, 0), new SKSamplingOptions());
 
         stopWatch.Stop();
