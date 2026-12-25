@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Client.Worker.Requests;

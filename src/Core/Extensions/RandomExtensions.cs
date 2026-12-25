@@ -7,4 +7,7 @@ public static class RandomExtensions
 
     public static double NextDouble(this Random random, double minimum, double maximum)
         => minimum + random.NextDouble() * (maximum - minimum);
+    
+    public static byte NextByte(this Random random)
+        => (byte)random.Next(256);
 }

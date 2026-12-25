@@ -1,9 +1,17 @@
+using Core.Extensions;
 using SkiaSharp;
 
-namespace Client.Helpers;
+namespace Core.Coloring;
 
 public static class ColorHelper
 {
+    public static SKColor GetRandomColor(Random? random = null)
+    {
+        random ??= Random.Shared;
+
+        return new SKColor(random.NextByte(), random.NextByte(), random.NextByte());
+    }
+    
     public static string ToHex(SKColor color)
         => $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
 

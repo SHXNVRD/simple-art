@@ -40,7 +40,7 @@ public sealed class GlyphGenerator(ISkiaTypefaceProvider typefaceProvider) : IAr
             FontSize = random.Next(14, 64),
             FontName = EmbeddedFonts.FontsNames[random.Next(EmbeddedFonts.FontsNames.Length)],
             Foregrounds = ColorPalettesCatalog.GetRandomRequired(random),
-            Background = SKColors.LightSlateGray,
+            Background = ColorHelper.GetRandomColor(random),
             Glyphs = GetRandomGlyphs(random),
             MaxVirtualGlyphsAbove = random.Next(3, 8),
             ForegroundMinOpacity = random.NextSingle(0.1f, 0.6f),

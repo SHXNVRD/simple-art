@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Client.Worker;
 using Client.Worker.Requests;
 using Microsoft.JSInterop;
