@@ -10,6 +10,17 @@ public class ThemeService : IThemeService
         PaletteLight = new PaletteLight
         {
             Surface = "#f5f5f5"
+        },
+        Typography = new Typography
+        {
+            H3 = new H3Typography
+            {
+                FontWeight = "700"
+            },
+            H5 = new H4Typography
+            {
+                FontWeight = "700"
+            }
         }
     };
     

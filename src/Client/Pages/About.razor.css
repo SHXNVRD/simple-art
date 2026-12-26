@@ -1,0 +1,24 @@
+.about-content {
+    
+}
+
+.about-content ::deep hr {
+    border-top-width: 2px;
+    margin-bottom: 15px;
+}
+
+.about-content ::deep h6 {
+    font-weight: 700;
+    margin-top: 10px;
+}
+
+.about-content ::deep ul, ol{
+    padding-left: 25px;
+    padding-bottom: 15px;
+}
+
+::deep .code-container {
+    padding: 13px;
+    box-shadow: none;
+    margin-bottom: 15px
+}

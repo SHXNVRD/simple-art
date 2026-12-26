@@ -1,0 +1,8 @@
+﻿services:
+  client:
+    image: shxnvrd/simple-art:latest
+    build:
+      context: .
+      dockerfile: src/Client/Dockerfile
+    ports: 
+      - 5213:5213

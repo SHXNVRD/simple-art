@@ -1,0 +1,227 @@
+@page "/about"
+
+<PageTitle>О проекте - SimpleArt</PageTitle>
+
+<div class="about-content">
+    <MudText Typo="Typo.h3" Class="about-h3">Вступление</MudText>
+    <MudDivider Class="divider"/>
+    <MudText Typo="Typo.body1">
+        SimpleArt это клиентское opensource веб-приложение, содержащее различные гибко настраиваемые алгоритмы генерации растровых изображений.
+    </MudText>
+    
+    <MudText Typo="Typo.h3">Возможности</MudText>
+    <MudDivider/>
+    <MudText Typo="Typo.h5">Конфиденциальность</MudText>
+    <ul>
+        <li>
+            <MudText Typo="Typo.body1">Приложение работает локально в вашем браузере.</MudText>
+        </li>
+        <li>
+            <MudText Typo="Typo.body1">Ваши данные не собираются и никому не передаются.</MudText>
+        </li>
+    </ul>
+    <MudText Typo="Typo.h5">Функциональность</MudText>
+    <ul>
+        <li>
+            <MudText Typo="Typo.body1">Генерация изображений с заданными параметрами.</MudText>
+        </li>
+        <li>
+            <MudText Typo="Typo.body1">Генерация случайного изображения.</MudText>
+        </li>
+        <li>
+            <MudText Typo="Typo.body1">Скачивание сгенерированного изображения.</MudText>
+        </li>
+        <li>
+            <MudText Typo="Typo.body1">Один и тот же сид приводит к генерации одинаковых изображений.</MudText>
+        </li>
+    </ul>
+    
+    <MudText Typo="Typo.h3">Установка</MudText>
+    <MudDivider/>
+    <MudText Typo="Typo.body1">Вы можете самостоятельно развернуть SimpleArt у себя. Сделать это можно при помощи dotnet или docker, следуя инструкциям ниже:</MudText>
+    <MudText Typo="Typo.h5">С помощью dotnet</MudText>
+    <MudText Typo="Typo.body1">
+        Перед началом убедитесь, что у вас установлен <MudLink href="https://dotnet.microsoft.com/en-us/download/dotnet/11.0">.NET 11.0</MudLink>
+    </MudText>
+    <br/>
+    <ol>
+        <li>
+            <MudText Typo="Typo.body1">Установите wasm-tools</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>dotnet workload install wasm-tools</code></pre>
+    </MudPaper>
+    
+    <ol start="2">
+        <li>
+            <MudText Typo="Typo.body1">
+                Для Linux дополнительно проверьте установлен ли <MudLink Href="https://www.python.org/downloads/source/">python3</MudLink>
+            </MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>python3 --version</code></pre>
+    </MudPaper>
+    
+    <ol start="3">
+        <li>
+            <MudText Typo="Typo.body1">Клонируйте github-репозиторий</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>git clone https://github.com/shxnvrd/simple-art.git simple-art</code></pre>
+    </MudPaper>
+    
+    <ol start="4">
+        <li>
+            <MudText Typo="Typo.body1">Перейдите в директорию</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>cd simple-art</code></pre>
+    </MudPaper>
+    
+    <ol start="5">
+        <li>
+            <MudText Typo="Typo.body1">Восстановите зависимости</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>dotnet restore</code></pre>
+    </MudPaper>
+    
+    <ol start="6">
+        <li>
+            <MudText Typo="Typo.body1">Скомпилируйте проект</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>dotnet build simple-art.sln -c Release</code></pre>
+    </MudPaper>
+    
+    <ol start="7">
+        <li>
+            <MudText Typo="Typo.body1">Запустите проект</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>dotnet run --project src/Client/Client.csproj</code></pre>
+    </MudPaper>
+    <MudText Typo="Typo.body1">
+        Приложение запустится и будет доступно по адресу
+        <MudLink Href="http://localhost:5213">http://localhost:5213</MudLink>
+    </MudText>
+    
+    <MudText Typo="Typo.h5">С помощью docker</MudText>
+    <MudText Typo="Typo.body1">Вы можете запустить приложение с помощью docker разными способами.</MudText>
+    <ul>
+        <li>
+            <MudText Typo="Typo.h6">Установка из docker hub</MudText>
+        </li>
+    </ul>
+    <ol>
+        <li>
+            <MudText Typo="Typo.body1">Загрузите образ из docker hub</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker pull shxnvrd/simple-art:latest</code></pre>
+    </MudPaper>
+    
+    <ol start="2">
+        <li>
+            <MudText Typo="Typo.body1">Запустите контейнер</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker run -d -p 5213:5213 shxnvrd/simple-art:latest</code></pre>
+    </MudPaper>
+    
+    <ul>
+        <li>
+            <MudText Typo="Typo.h6">Сборка образа из исходников</MudText>
+        </li>
+    </ul>
+    <ol>
+        <li>
+            <MudText Typo="Typo.body1">Клонируйте github-репозиторий</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>git clone https://github.com/shxnvrd/simple-art.git simple-art</code></pre>
+    </MudPaper>
+
+    <ol start="2">
+        <li>
+            <MudText Typo="Typo.body1">Перейдите в директорию</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>cd simple-art</code></pre>
+    </MudPaper>
+    
+    <ol start="3">
+        <li>
+            <MudText Typo="Typo.body1">Соберите образ</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker build . -t shxnvrd/simple-art --file ./src/Client/Dockerfile</code></pre>
+    </MudPaper>
+    
+    <ol start="4">
+        <li>
+            <MudText Typo="Typo.body1">Запустите контейнер</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker run -d -p 5213:5213 shxnvrd/simple-art:latest</code></pre>
+    </MudPaper>
+    
+    <ul>
+        <li>
+            <MudText Typo="Typo.h6">Сборка образа из исходников</MudText>
+        </li>
+    </ul>
+    <ol>
+        <li>
+            <MudText Typo="Typo.body1">Клонируйте github-репозиторий</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>git clone https://github.com/shxnvrd/simple-art.git simple-art</code></pre>
+    </MudPaper>
+
+    <ol start="2">
+        <li>
+            <MudText Typo="Typo.body1">Перейдите в директорию</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>cd simple-art</code></pre>
+    </MudPaper>
+    
+    <ol start="3">
+        <li>
+            <MudText Typo="Typo.body1">Соберите образ</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker compose build</code></pre>
+    </MudPaper>
+    
+    <ol start="4">
+        <li>
+            <MudText Typo="Typo.body1">Запустите контейнер</MudText>
+        </li>
+    </ol>
+    <MudPaper Class="code-container">
+        <pre><code>docker compose up</code></pre>
+    </MudPaper>
+    <MudText Typo="Typo.body1">
+        Приложение запустится и будет доступно по адресу
+        <MudLink Href="http://localhost:5213">http://localhost:5213</MudLink>
+    </MudText>
+</div>
+
