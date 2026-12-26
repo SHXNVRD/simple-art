@@ -70,6 +70,14 @@
     -webkit-backdrop-filter: blur(40px);
 }
 
+:root {
+    --mud-palette-background: #30333d;
+}
+
+html, body {
+    background-color: var(--mud-palette-background);
+}
+
 .loading-indicator {
     position: fixed;
     top: 0;
