@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Client.Helpers;
 
 public static class AppInfo
@@ -6,8 +8,13 @@ public static class AppInfo
     {
         get
         {
-            var version = typeof(AppInfo).Assembly.GetName().Version?.ToString();
-            return version is not null ? $"v{version}" : "unknown";
+            var infoVersion = typeof(AppInfo).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion;
+            
+            var cleanVersion = infoVersion?.Split('+')[0];
+            
+            return !string.IsNullOrEmpty(cleanVersion) ? $"v{cleanVersion}" : "unknown";
         }
     }
 
