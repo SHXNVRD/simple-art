@@ -7,10 +7,9 @@
       <h1>SimpleArt</h1>
    </a>
 </div>
-
 <p align="center">
    <a href="https://github.com/SHXNVRD/simple-art/actions/workflows/ci.yml"><img src="https://github.com/SHXNVRD/simple-art/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
-   <a href="https://github.com/SHXNVRD/simple-art/actions/workflows/release.yml"><img src="https://github.com/SHXNVRD/simple-art/actions/workflows/realese.yml/badge.svg" alt="Release"/></a>
+   <a href="https://github.com/SHXNVRD/simple-art/actions/workflows/release.yml"><img src="https://github.com/SHXNVRD/simple-art/actions/workflows/release.yml/badge.svg" alt="Release"/></a>
    <img src="https://img.shields.io/badge/Blazor-WebAssembly-512BD4" alt="Blazor WebAssembly"/>
    <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
    <a href="https://shxnvrd.github.io/simple-art/"><img src="https://img.shields.io/badge/GitHub%20Pages-2ea44f" alt="Github Pages"/></a>
