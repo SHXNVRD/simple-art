@@ -1,8 +1,13 @@
 ﻿services:
   client:
     image: shxnvrd/simple-art:latest
+    container_name: simple-art
+    restart: no
     build:
+      args:
+        - APP_VERSION=1.0.0
+        - BUILD_CONFIGURATION=Release
       context: .
       dockerfile: src/Client/Dockerfile
     ports: 
-      - 5213:5213
+      - "5213:80"
